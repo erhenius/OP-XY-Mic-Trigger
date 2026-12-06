@@ -1,0 +1,51 @@
+{
+  "target": "opxy-1.2.1",
+  "first_note_key_events": true,
+  "mic_performance": true,
+  "native_record_arm": true,
+  "source_pins": {
+    "tooling/native.py": "e74b56461b083f31cdc1071d5c7d18e2e76d24ce7f3e9eb7c17a5e76ed3600fe",
+    "profiles/opxy-1.2.1.json": "fd8d91362b64ed3d57cf32da5e102dbef65d44d7da8dc806d6c385ac94b26971",
+    "sdk/platform/opxy-1.2.1/aux_lfo_element.cpp": "aa42483696d7e1ab60d50eb2114f68be80bfaabf9491bd52731292840e6784da",
+    "sdk/platform/opxy-1.2.1/pp_probe.cpp": "a45ff018603e68e5bbbaf072749c70ea0329d628b1413497e0d9a1936ca9a9f8",
+    "sdk/platform/opxy-1.2.1/bar_controls_display.cpp": "4ff3644f940cc6a053b31a5604aea79bbe4ef91a0e42931dcba391ec2a5e55ed",
+    "sdk/platform/opxy-1.2.1/track_control.cpp": "46aea5ad3c8769a2b1ff3c04ee2db0707cf4a55e9f9356cc3589fde96a68b4fd",
+    "sdk/platform/opxy-1.2.1/extension_stock.cpp": "064991d705f8d71bb940db0de4dc109cdb347219c3a5c42d777deedd342c9c40",
+    "sdk/platform/opxy-1.2.1/pp_display.inc": "f7e6d43f82eae2efc9dda78c26d65ce4035592bdf5da85c1251a22832834dffe",
+    "sdk/platform/opxy-1.2.1/hook.inc": "17b7b7a3e1f578ea05586bb8dc6a2c6169b6afcab9a2489e286604a9461eea85",
+    "sdk/platform/opxy-1.2.1/stock.hpp": "530da290d2328fe03e13135421c3f457eb40e5cce136740fa241f435cc4b98da"
+  },
+  "transport_source": "etcetc000/open-xy @ 59c9b0420a49daa647db881d189da88185c9c5fa",
+  "transport_entries": [
+    {
+      "kind": "hook",
+      "name": "Audio processor's background service, after stock's: the audio transport's, the on-chip loader's tick",
+      "address": "0x8c0ba4f4",
+      "file_offset": "0xf1730",
+      "length": 8,
+      "before": "00de4d8d106a0000",
+      "symbol": "sdk_telemetry_tick",
+      "service": "audio_tick",
+      "call": true,
+      "symbols": {
+        "l2_loader": "sdk_l2_tick_hook",
+        "telemetry": "sdk_telemetry_tick"
+      }
+    },
+    {
+      "kind": "hook",
+      "name": "Audio transport: SDK packets between the processors, before stock's receive",
+      "address": "0x8d5b1af4",
+      "file_offset": "0x1e8d4c",
+      "length": 4,
+      "before": "f9e3d525",
+      "symbol": "sdk_telemetry_receive_hook",
+      "service": "telemetry",
+      "call": true
+    }
+  ],
+  "transport_symbols": {
+    "stock_telemetry_tick": 2370660880,
+    "stock_telemetry_receive": 2370659998
+  }
+}
