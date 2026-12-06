@@ -19,7 +19,7 @@ def audio(source):
 
 
 def controller(source):
-    source = '#include "collection.hpp"\n' + source
+    source = '#include "collection.hpp"\n#include "stock_menu.hpp"\n' + source
     key = "bool pp_key(const U* e,bool eligible){\n"
     source = once(source, key, key + """    if (e && mic_triggers::xy2::gui &&
         mic_triggers::xy2::gui->key(e[0], e[1] != 0, opened || pending)) return true;
@@ -31,7 +31,7 @@ def controller(source):
     include = '#include "pp_display.inc"\n'
     return once(source, include, include + """
 namespace {
-struct MicSurface {
+struct MicSurface : mic_triggers::firmware::StockMenu {
     void span(int x, int end, int y, U ink) { line(x,end,y,ink); }
     void rect(int x, int y, int w, int h, U ink) { ::rect(x,y,w,h,ink); }
 };
@@ -39,13 +39,13 @@ struct MicSurface {
 extern "C" bool pp_mt_draw() __asm__("pp_mt_draw");
 bool pp_mt_draw() {
     if (!mic_triggers::xy2::gui) return false;
-    MicSurface surface;
+    static MicSurface surface;
     return mic_triggers::xy2::gui->draw(surface, opened || pending);
 }
 """)
 
 
-def performance_controller(source):
+def performance_controller(source, player_input=True):
     source = '#include "stock_preview.hpp"\n' + controller(source)
     source = once(source, "Audio audio;\n", "Audio audio;\nmic_triggers::xy2::LiveMonitor mic_monitor;\n")
     release = "history.release(p[0],p[1],p[2]);"
@@ -63,8 +63,8 @@ def performance_controller(source):
 """)
     clear = "sync();for(unsigned k=0;k<128;++k){physical[p[0]][k].held=false;"
     source = once(source,clear,clear.replace("sync();","sync();mic_monitor.clear(p[0]);"))
-    return source + """
-void mt_stock_preview(bool on,opxy::u32 t,opxy::u32 k,opxy::u32 velocity) {
+    source += """
+void mt_stock_preview(bool on,opxy::u32 t,opxy::u32 k,opxy::u32 velocity,bool hit) {
     if (t>=8 || k>=128) return;
     const bool other=(physical[t][k].held && physical[t][k].gate.manual==1) ||
                      (preview.playing && (preview.tracks&(1u<<t)));
@@ -82,6 +82,13 @@ void mt_stock_preview(bool on,opxy::u32 t,opxy::u32 k,opxy::u32 velocity) {
     });
 }
 """
+    if player_input:
+        source = '#include "player_input.hpp"\n' + source
+        source = once(source, "mic_triggers::xy2::LiveMonitor mic_monitor;",
+                      "mic_triggers::xy2::LiveMonitor mic_monitor;\nmic_triggers::firmware::PlayerInput mic_player;")
+        source = once(source, "    const bool other=", """    if (!mic_monitor.held(t,k) && mic_player.deliver(on,t,k,velocity,hit)) return;
+    const bool other=""")
+    return source
 
 
 def compositor(source):
@@ -104,8 +111,8 @@ def track_control(source):
         raise ValueError("Unrecognized SDK held-note lifetime.")
     release = body.replace("held[i].track","track").replace("held[i].pitch","pitch")
     helper = ("void mt_end_preview(u32 track, u32 pitch) {\n" + release + "}\n"
-              'extern "C" void mt_stock_preview(bool,u32,u32,u32) __asm__("mt_stock_preview");\n'
-              "void mt_stock_preview(bool on, u32 track, u32 pitch, u32 velocity) {\n"
+              'extern "C" void mt_stock_preview(bool,u32,u32,u32,bool) __asm__("mt_stock_preview");\n'
+              "void mt_stock_preview(bool on, u32 track, u32 pitch, u32 velocity, bool) {\n"
               "    if (track >= 8 || pitch > 127) return;\n"
               "    if (!on) mt_end_preview(track,pitch);\n"
               "    else if (velocity && velocity <= 127) note_on(track,pitch,velocity);\n"

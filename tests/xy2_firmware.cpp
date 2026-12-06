@@ -10,7 +10,7 @@ namespace {
 using namespace mic_triggers;
 using namespace mic_triggers::firmware;
 void check(bool yes,const char* why) { if (!yes) throw std::runtime_error(why); }
-struct Touched { bool on; unsigned track,key; };
+struct Touched { bool on; unsigned track,key; bool hit; };
 struct Rig {
     AudioMusic audio;
     wire::AudioEndpoint endpoint;
@@ -22,12 +22,16 @@ struct Rig {
     Frame wait_since=0,roll_at=0,start_delay=0;
     unsigned starts=0;
     bool start_pending=false, refuse_start=false, room_tone=false;
-    int displayed=3;
+    int displayed=3, native=0;
+    unsigned tap_hz=240, decay=100;
     bool menu=true, play=false, arm=false, tap=false, hum=false, lose_ack=false, writable=true, audio_clock=true;
     unsigned project=7,scene=0,stamp=0,gui_period=3,last_audio_service=0;
     unsigned syllable_spacing=0;
     Rig() : endpoint({nullptr,wire::serialized_enter,wire::serialized_leave},resolve,this,timing()),
-            gui({this,visible,stock_pattern,{this,preview,append},start}) {}
+            gui({this,visible,stock_pattern,{this,preview,append},start}) {
+        gui.ui.native={this,[](void* c){ return static_cast<Rig*>(c)->native; },
+                            [](void* c,int delta){ static_cast<Rig*>(c)->native+=delta; }};
+    }
     static bool start(void* ctx,const Pattern& p,StartRate& rate) {
         Rig& r=*static_cast<Rig*>(ctx);
         ++r.starts;
@@ -55,7 +59,8 @@ struct Rig {
         r.pattern.push_back(n); return true;
     }
     static void preview(void* ctx,bool on,unsigned track,unsigned key,unsigned) {
-        static_cast<Rig*>(ctx)->live.push_back({on,track,key});
+        auto& r=*static_cast<Rig*>(ctx);
+        r.live.push_back({on,track,key,on && r.gui.previewing_hit()});
     }
     static bool send_audio(void* ctx,const wire::Packet& p) {
         auto& r=*static_cast<Rig*>(ctx); wire::Header h{};
@@ -91,7 +96,7 @@ struct Rig {
                 pcm[2*j]=pcm[2*j+1]=i32(voice*800000000);
             }
             if (tap) {
-                pcm[2*j]+=i32(std::cos(n*6.28318530718*240/44100)*std::exp(-n/100)*850000000);
+                pcm[2*j]+=i32(std::cos(n*6.28318530718*tap_hz/44100)*std::exp(-n/decay)*850000000);
                 pcm[2*j+1]=pcm[2*j];
             }
         }
@@ -113,8 +118,7 @@ struct Rig {
     }
     void turn(unsigned index,int amount) { check(gui.ui.turn(index,amount,false),"knob"); advance(3*gui_period+6); }
     void select_mic() {
-        check(!gui.ui.turn(0,1,false),"first K1 step goes to stock Mod");
-        check(!gui.ui.turn(0,1,false) && gui.ui.panel->target()==displayed,"open Mic with the next detent");
+        check(gui.ui.turn(0,4,false) && gui.ui.panel->target()==displayed,"open Mic with K1");
     }
     void sound(Frame start,Frame duration) { target_on=start; target_off=start+duration; }
 };
@@ -180,10 +184,38 @@ void stopped_live_hum() {
     const Frame begin=r.at+512;
     r.sound(begin,3*sample_rate);
     while (r.at<begin+3*sample_rate) r.step();
-    check(!r.play && r.live.size()==1 && r.live[0].on && r.live[0].key==57 && r.pattern.empty(),
+    check(!r.play && r.live.size()==1 && r.live[0].on && !r.live[0].hit && r.live[0].key==57 && r.pattern.empty(),
           "stopped live Hum released or retriggered during the sustained note");
     r.advance(100);
     check(r.live.size()==2 && !r.live[1].on && r.pattern.empty(),"stopped live Hum failed to release once");
+}
+void two_hit_slots() {
+    Rig r; r.advance(70); r.select_mic(); r.turn(2,1); r.turn(1,2); r.button(12);
+    r.tap=true;
+    const unsigned keys[]={53,61}, tones[]={210,3900}, decays[]={210,410};
+    auto play_hit=[&](unsigned slot) {
+        r.tap_hz=tones[slot]; r.decay=decays[slot];
+        r.sound(r.at+64,2200); r.advance(100);
+    };
+    for (unsigned slot=0;slot<2;++slot) {
+        if (slot) r.turn(1,1);
+        r.button(12); r.advance(85); play_hit(slot);
+        check(r.gui.ui.bind_key(3,keys[slot],true),"bind physical key on selected Sound Map row");
+        r.advance(60);
+    }
+    View v; int last=-1,velocity=0;
+    check(r.gui.ui.read(r.gui.ui.context,3,v,last,velocity) && v.learned[0] && v.keys[0]==53 &&
+          v.learned[1] && v.keys[1]==61,"F3 and Db4 assignments appear on their respective rows");
+    r.menu=false; r.play=r.arm=true; r.advance(70);
+    const unsigned order[]={1,0,1};
+    for (unsigned slot:order) play_hit(slot);
+    check(r.pattern.size()==3 && r.live.size()==6,"two trained sounds produce three paired gates");
+    for (unsigned i=0;i<3;++i) {
+        const unsigned key=keys[order[i]];
+        check(r.live[2*i].on && r.live[2*i].hit && r.live[2*i].key==key && !r.live[2*i+1].on &&
+              r.live[2*i+1].key==key && r.pattern[i].key==key,"each sound previews and records its assigned note");
+    }
+    puts("PASS two Hit slots, Db4 / F3 / Db4 through live output and pattern recording");
 }
 void record_linked_syllables(bool next_pass) {
     Rig r;
@@ -329,7 +361,7 @@ void track_clock_after_start() {
 int main() {
     try {
         first_hit_at_play(); stopped_live_hum(); record_linked_syllables(false); record_linked_syllables(true);
-        quick_live_hits(); run(3); run(11); run(7,false);
+        two_hit_slots(); quick_live_hits(); run(3); run(11); run(7,false);
         stock_standby(); track_clock_after_start(); cancel_wait();
         for (bool hit:{true,false}) for (bool silent:{true,false}) start_on_first_sound(hit,silent);
     } catch (const std::exception& e) {

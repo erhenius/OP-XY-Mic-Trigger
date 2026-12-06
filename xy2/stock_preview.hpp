@@ -3,7 +3,7 @@
 #include "../core/hit.hpp"
 
 // Implemented beside Print Player's native manual-key audio sender.
-extern "C" void mt_stock_preview(bool,opxy::u32,opxy::u32,opxy::u32) __asm__("mt_stock_preview");
+extern "C" void mt_stock_preview(bool,opxy::u32,opxy::u32,opxy::u32,bool hit=false) __asm__("mt_stock_preview");
 namespace mic_triggers { namespace xy2 {
 class LiveMonitor {
 public:
@@ -36,8 +36,4 @@ private:
     struct Voice { opxy::u8 track,key,velocity; };
     Voice gates_[slots+1]{};
 };
-inline void stock_preview(void*, bool on, unsigned track, unsigned key, unsigned velocity) {
-    if (track < 8 && key < 128 && (!on || (velocity && velocity < 128)))
-        mt_stock_preview(on,track,key,velocity);
-}
 }}

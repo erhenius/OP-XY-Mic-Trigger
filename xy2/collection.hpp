@@ -5,6 +5,11 @@
 namespace mic_triggers { namespace xy2 {
 // These ports are local to the GUI processor. The native presenter owns the
 // first two tabs. It stays parked on Mod while the third tab is selected.
+struct NativeSidebar {
+    void* context;
+    int (*position)(void*);
+    void (*scroll)(void*,int);
+};
 struct Gui {
     Panel* panel;
     void* context;
@@ -13,7 +18,9 @@ struct Gui {
     bool bends;
     unsigned owned_keys = 0;
     int sidebar_track = -1;
-    bool on_mod = false;
+    // Stock's preset K1 uses two encoder counts per row in OS 1.2.1.
+    static constexpr int row_step = 2;
+    NativeSidebar native{};
     void (*click_edge)(void*) = nullptr;
 
     void sync_track(int track) {
@@ -21,7 +28,7 @@ struct Gui {
         panel->leave();
         pending_click_track = -1;
         sidebar_track = track;
-        on_mod = false;
+        extra_scroll = 0;
     }
     int selected_track() {
         int track = -1;
@@ -30,21 +37,22 @@ struct Gui {
         return track;
     }
     bool sidebar_turn(int track, int delta) {
-        if (!delta) return panel->target() >= 0;
-        if (panel->target() >= 0) {
-            if (delta > 0) return true;
+        if (!native.position || !native.scroll) return false;
+        const int raw = native.position(native.context);
+        if (raw < 0 || raw > row_step) return false;
+        if (raw < row_step) extra_scroll = 0;
+        const int position = raw + extra_scroll;
+        const int limit = 2 * row_step;
+        const int next = delta < -position ? 0 : delta > limit-position ? limit : position+delta;
+        const int stock_position = next < row_step ? next : row_step;
+        if (stock_position != raw) native.scroll(native.context,stock_position-raw);
+        extra_scroll = next-stock_position;
+        if (next == limit && panel->target() < 0) panel->enter(track,true);
+        if (next < limit && panel->target() >= 0) {
             panel->leave();
             pending_click_track = -1;
-            on_mod = delta == -1;
-            return on_mod; // one detent reveals Mod, any remainder reaches stock Settings
         }
-        if (delta < 0) {
-            on_mod = false;
-            return false;
-        }
-        if (on_mod || delta > 1) panel->enter(track,true);
-        on_mod = true;
-        return false; // keep the native presenter parked on Mod beneath Mic
+        return true;
     }
     bool key(unsigned index, bool down, bool upstream_busy) {
         if (index>=50 && index<=52) {
@@ -104,12 +112,19 @@ struct Gui {
         View v; int key = -1, velocity = 0;
         const bool online = read(context,track,v,key,velocity);
         const bool selected = !upstream_busy && track >= 0 && panel->target() >= 0;
-        if (!upstream_busy && track >= 0) draw_sidebar(surface,selected);
-        if (selected) draw_panel(surface,*panel,v,key,velocity,bends,online);
+        const bool menu_visible = !upstream_busy && track >= 0 && surface.ready(selected);
+        if (menu_visible) {
+            if (selected) {
+                surface.rect(0,0,480,220,0xff000000);
+                draw_panel(surface,*panel,v,key,velocity,bends,online);
+            }
+            surface.sidebar(selected);
+        }
         if (online) draw_indicator(surface,v.indicator);
-        return selected;
+        return selected && menu_visible;
     }
 private:
+    int extra_scroll = 0;
     unsigned pending_click = 0;
     unsigned pressed_keys = 0;
     int pending_click_track = -1;

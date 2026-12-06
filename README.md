@@ -9,7 +9,7 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 ## Play your first note
 
 1. Select the internal mic as the input. Choose an instrument track and a patch that sustains when you hold a key.
-2. Open **Shift + Instrument**. Turn **K1** through **settings** and **mod** to **MicTrig**. **K2** selects a row and **K3** or **K4** changes its value.
+2. Open **Shift + Instrument**. Turn **K1** through **settings** and **mod** to **MicTriggs**. **K2** selects a row and **K3** or **K4** changes its value.
 3. Set **active → on**, **mode → Hum** and **hear → live**. Hum a steady note, then stop. Try singing **bo-bo-bo-bo** on the same pitch, followed by one long **boooo**.
 4. To record, stop the sequencer, hold **Record**, tap **Play once**, then release Record. Step 1 flashes red. The first recognized sound starts the transport and lands on step 1. Stop and press Play to hear it back.
 
@@ -17,7 +17,9 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 
 Choose **Hit**, select **sound map** and click **K3**. Pick a slot with **K2** and click **K3** again. At **make the sound**, make one tap. At **press the note to bind**, play its destination key. Click **K2** to return and try the tap again. Each instrument track has eight slots.
 
-![The MicTrig menu opens the sound map, learns a tap and binds it to C2.](docs/images/hit.gif)
+![The v0.1.0 menu opens the sound map, learns a tap and binds it to C2.](docs/images/hit.gif)
+
+An active player such as Hocket receives the mic note as a held key. A learned Hit uses its assigned key, including on tracks with the player bypassed.
 
 ## Start a take
 
@@ -25,7 +27,7 @@ Choose **Hit**, select **sound map** and click **K3**. Pick a slot with **K2** a
 
 ![Record and one Play press arm the sequencer. Step 1 blinks until a recognized sound starts the take.](docs/images/record-arm.gif)
 
-Recorded notes save with the project. Mic settings and learned hit maps last for the current project session. The GIFs use the firmware's menu renderer. The captions, step lights and note strip illustrate the gestures. The Hum note timings come from the recognizer processing a synthesized phrase.
+Recorded notes save with the project. Mic settings and learned hit maps last for the current project session. The GIFs and illustrated PDF show v0.1.0. The current menu uses the instrument’s native type and spacing. The captions, step lights and note strip illustrate the gestures. The Hum note timings come from the recognizer processing a synthesized phrase.
 
 ## Compatibility
 
@@ -35,4 +37,4 @@ The hardware-tested release targets **OP-XY OS 1.2.1** with the verified **Morph
 
 Run `python3 tools/check.py` for the recognition, transport, recording, MIDI and packaging checks. The desktop exporter and a sample MIDI file are described in the [player manual](docs/MANUAL.md#desktop-midi).
 
-Mic Trigger is released under [GPLv3](LICENSE). The native services and audio headers use the [Open-XY SDK](https://github.com/etcetc000/open-xy). The pitch tracker and note-period table derive from kristapskristaps' [Auto Tune v0.2.2](https://github.com/kristapskristaps/xy-machines/tree/autotune-v0.2.2/extensions/autotune). Both carry the [Open-XY MIT notice](third_party/Open-XY-LICENSE.txt). The menu glyphs use [Liberation Sans under the SIL Open Font License](third_party/Menu-Font-LICENSE.txt).
+Mic Trigger is released under [GPLv3](LICENSE). The native services and audio headers use the [Open-XY SDK](https://github.com/etcetc000/open-xy). The pitch tracker and note-period table derive from kristapskristaps' [Auto Tune v0.2.2](https://github.com/kristapskristaps/xy-machines/tree/autotune-v0.2.2/extensions/autotune). Both carry the [Open-XY MIT notice](third_party/Open-XY-LICENSE.txt). The archived v0.1.0 illustrations use [Liberation Sans under the SIL Open Font License](third_party/Menu-Font-LICENSE.txt).

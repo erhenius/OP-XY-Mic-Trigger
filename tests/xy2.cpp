@@ -17,7 +17,12 @@ struct Rig {
     Controls controls;
     Capture capture;
     Panel panel;
-    int track=3;
+    int track=3, native=0;
+    static int position(void* c) { return static_cast<Rig*>(c)->native; }
+    static void scroll(void* c,int delta) {
+        Rig& r=*static_cast<Rig*>(c); r.native+=delta;
+        check(r.native>=0 && r.native<=2,"only the native part of K1 reaches stock");
+    }
     bool preset=true, online=true;
     std::vector<TakeNote> notes;
     std::vector<int> preview;
@@ -51,16 +56,14 @@ struct Rig {
     }
 };
 struct Surface {
-    bool sidebar=false, right=false, lips=false, stock_label=false;
-    void span(int x,int end,int y,u32) {
-        if (x==461 && y==177) lips=true;
-        if (x>=5 && x<100 && y>=58 && y<=74) sidebar=true;
-        if (x>=300 && y>=20 && y<=32) right=true;
-        if (x<=92 && end>=4 && ((y>=19 && y<=33)||(y>=39 && y<=53))) stock_label=true;
-    }
-    void rect(int x,int y,int w,int h,u32 ink) {
-        for (int i=0;i<h;++i) span(x,x+w-1,y+i,ink);
-    }
+    bool third=false, right=false, lips=false, stock_labels=false, cleared=false;
+    bool ready(bool) { return true; }
+    void sidebar(bool selected) { third=true; stock_labels=selected; }
+    void begin_rows(int) { right=true; }
+    void row(unsigned,const char*,const char*) {}
+    void end_rows() {}
+    void span(int x,int,int y,u32) { if (x==461 && y==177) lips=true; }
+    void rect(int x,int y,int w,int h,u32) { cleared=(x==0 && y==0 && w==480 && h==220); }
 };
 Event event(Type t,Frame at,Frame decided,bool live,bool rec) {
     return {t,at,decided,3,57, t==Type::note_on?90:0,0,live,rec};
@@ -68,6 +71,7 @@ Event event(Type t,Frame at,Frame decided,bool live,bool rec) {
 void controls_test() {
     Rig r;
     Gui ui; ui.panel=&r.panel; ui.context=&r; ui.preset=r.page; ui.read=r.view; ui.bends=false;
+    ui.native={&r,r.position,r.scroll};
     auto stock_buttons = [&] {
         for (unsigned index=6;index<=9;++index)
             check(!ui.key(index,true,false) && !ui.key(index,false,false),"stock module key pair");
@@ -76,16 +80,19 @@ void controls_test() {
     check(!ui.key(2,true,false),"stock Shift + Instrument must pass");
     stock_buttons();
     Surface stock;
-    check(!ui.draw(stock,false) && stock.sidebar && !stock.right && !stock.stock_label && !stock.lips,
+    check(!ui.draw(stock,false) && stock.third && !stock.right && !stock.stock_labels && !stock.lips,
           "idle entry only draws in the third sidebar row");
-    check(!ui.turn(0,1,false) && r.panel.target()<0,"K1 forwards Settings to Mod");
+    check(ui.turn(0,1,false) && r.native==1 && r.panel.target()<0,"first partial movement stays in Settings");
+    check(ui.turn(0,1,false) && r.native==2 && r.panel.target()<0,"two raw counts reach Mod");
     check(!ui.turn(1,1,false) && !ui.turn(3,1,false) && !ui.key(12,true,false),"Mod inputs pass");
     check(!ui.turn(0,1,true) && !ui.key(12,true,true),"Print overlay owns its controls");
-    check(!ui.turn(0,1,false) && r.panel.target()==3,"consecutive K1 detents open Mic");
+    check(ui.turn(0,2,false) && r.panel.target()==3,"consecutive K1 detents open Mic");
+    Surface selected_frame;
+    check(ui.draw(selected_frame,false) && selected_frame.cleared,"erase the previous cursor before painting Mic");
     stock_buttons();
     r.online=false;
     Surface connecting;
-    check(ui.draw(connecting,false) && connecting.sidebar && !connecting.stock_label &&
+    check(ui.draw(connecting,false) && connecting.third && connecting.stock_labels &&
           ui.turn(3,1,false) && click(12) && r.engine.owner()<0,"disconnected mic cannot change native settings");
     r.online=true;
     check(ui.turn(3,1,false)&&r.engine.owner()==3,"K4 edits the selected value");
@@ -103,21 +110,21 @@ void controls_test() {
     check(!ui.bind_key(3,38,false) && !ui.bind_key(4,38,true),"ignore MIDI and wrong track when teaching");
     check(ui.bind_key(3,38,true) && r.controls.view(3).keys[0]==38,"physical key binds");
     check(ui.turn(2,2,false)&&r.controls.view(3).keys[0]==40,"K3 rebind");
-    Surface s; check(ui.draw(s,false)&&s.sidebar&&s.right&&s.lips&&!s.stock_label,"selected right pane and active badge");
+    Surface s; check(ui.draw(s,false)&&s.third&&s.right&&s.lips&&s.stock_labels,"selected right pane and active badge");
     check(ui.key(11,true,false) && !r.panel.map(),"K2 click returns to main settings");
     check(ui.turn(0,-1,false) && r.panel.target()<0,"K1 back reveals Mod");
     check(ui.key(11,false,false) && !ui.key(11,false,false),"a held encoder releases exactly once");
     check(!ui.turn(2,1,false) && r.panel.target()<0,"Mod parameters belong to stock");
-    check(!ui.turn(0,-1,false) && r.panel.target()<0,"next reverse detent reaches Settings");
-    check(!ui.turn(0,6,false) && r.panel.target()==3,"one fast swipe goes straight to Mic");
-    check(!ui.turn(0,-4,false) && r.panel.target()<0,"one fast reverse swipe reaches Settings");
-    check(!ui.turn(0,2,false) && r.panel.target()==3,"return to Mic with two detents");
+    check(ui.turn(0,-2,false) && r.native==1 && r.panel.target()<0,"reverse across Mod uses only residual movement");
+    check(ui.turn(0,6,false) && r.panel.target()==3,"one fast swipe goes straight to Mic");
+    check(ui.turn(0,-4,false) && r.panel.target()<0,"one fast reverse swipe reaches Settings");
+    check(ui.turn(0,4,false) && r.panel.target()==3,"return to Mic with two rows of travel");
     r.preset=false; Surface outside;
-    check(!ui.draw(outside,false)&&!outside.sidebar&&!outside.right&&outside.lips&&r.engine.owner()==3,
+    check(!ui.draw(outside,false)&&!outside.third&&!outside.right&&outside.lips&&r.engine.owner()==3,
           "leaving settings keeps listening and only draws the badge");
     r.preset=true; r.track=6;
-    check(!ui.turn(0,1,false) && r.panel.target()<0,"new track opens stock tabs");
-    check(!ui.turn(0,1,false) && ui.turn(2,1,false) && r.engine.owner()==6,"move owner");
+    check(ui.turn(0,1,false) && r.panel.target()<0,"reopen on retained stock Mod without a jump");
+    check(ui.turn(0,1,false) && ui.turn(2,1,false) && r.engine.owner()==6,"move owner");
     check(r.controls.view(3).learned[0]&&!r.controls.view(6).learned[0],"destinations keep their maps");
 }
 void capture_test() {

@@ -19,33 +19,21 @@ def require(condition,reason):
     if not condition: raise ValueError(reason)
 
 
-def controller(source, first_note_key_events=False, immediate_start=False, native_record_arm=False):
+def controller(source):
     include='#include "mic_triggers/firmware/device_api.hpp"\n'
     tick="    pp_update();\n    extensions_sync();"
     source=compose.once(source,tick,"    pp_update();\n    mt_gui_update();\n    extensions_sync();")
     stop="    pp_stopped();\n"
-    stop_notice="    mt_stock_stopped();\n" if first_note_key_events else ""
+    stop_notice="    mt_stock_stopped();\n"
     source=compose.once(source,stop,stop+stop_notice+"    mt_gui_update();\n")
     note="    extensions_input_activity();\n    const LiveInput previous = live_input;"
-    source=compose.once(source,note,"    mt_physical_note(track,note);\n"+note)
+    source=compose.once(source,note,"    mt_stock_note_input();\n"+note)
     src="    if (!pp_key(event,eligible)) pp_forward(event);"
     dispatch="""    if (!pp_key(event,eligible)) {
-        const bool chord = event[0]==2 && event[1] && shift_held() && byte(kInputEnabled);
-        mt_before_stock_key(event[0],event[1]!=0,chord);
+        mt_before_stock_key(event);
         pp_forward(event);
-        mt_after_stock_key();
+        mt_after_stock_key(event[0]);
     }"""
-    if native_record_arm:
-        dispatch=dispatch.replace("mt_after_stock_key();","mt_after_stock_key(event[0]);")
-    elif immediate_start:
-        dispatch=dispatch.replace("mt_before_stock_key(event[0],event[1]!=0,chord);\n        pp_forward(event);",
-                                  "if (!mt_before_stock_key(event,chord)) pp_forward(event);")
-        # Only physical Record presses belong in other extensions' double-tap history.
-        stock_key="    stock<void(const u32*)>(0x8c0b5d58)(event);"
-        source=compose.once(source,stock_key,"    mt_transport_key(event);")
-        source+='\nvoid mt_transport_key(const u32* event) {\n'+stock_key+'\n}\n'
-    elif first_note_key_events:
-        dispatch=dispatch.replace("mt_before_stock_key(event[0],event[1]!=0,chord)", "mt_before_stock_key(event,chord)")
     return include+compose.once(source,src,dispatch)
 
 
@@ -63,16 +51,17 @@ def source_plan(sdk,source_root):
     edits={}
     performance=config.get("mic_performance",False)
     transforms={"aux_lfo_element.cpp":compose.audio,
-                "pp_probe.cpp":compose.performance_controller if performance else compose.controller,
+                "pp_probe.cpp":(lambda s:compose.performance_controller(s,config.get("player_input",False))) if performance else compose.controller,
                 "bar_controls_display.cpp":compose.compositor,
-                "extension_stock.cpp":lambda s:controller(s,config.get("first_note_key_events",False),performance,
-                                                          config.get("native_record_arm",False))}
+                "extension_stock.cpp":controller}
     if not performance: transforms["track_control.cpp"]=compose.track_control
     for name,transform in transforms.items():
         path=root/name
         s=transform(path.read_text())
         s=s.replace('#include "collection.hpp"','#include "mic_triggers/xy2/collection.hpp"')
         s=s.replace('#include "stock_preview.hpp"','#include "mic_triggers/xy2/stock_preview.hpp"')
+        s=s.replace('#include "player_input.hpp"','#include "mic_triggers/firmware/player_input.hpp"')
+        s=s.replace('#include "stock_menu.hpp"','#include "mic_triggers/firmware/stock_menu.hpp"')
         if name=="aux_lfo_element.cpp":
             s='#include "mic_triggers/firmware/device_api.hpp"\n'+compose.once(s,
                "        const auto stamp = capture_stamp();",

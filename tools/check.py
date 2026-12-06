@@ -109,12 +109,21 @@ def main():
         subprocess.run([str(xy2)],check=True)
         firmware=work/"xy2-firmware"
         protocol=audition.ROOT/"firmware/sdk/telemetry/protocol.cpp"
-        audition.build(audition.ROOT/"tests/xy2_firmware.cpp",firmware,inc,(*flags,str(protocol)))
+        audition.build(audition.ROOT/"tests/xy2_firmware.cpp",firmware,inc,(*flags,str(protocol),
+                       "-I",str(audition.ROOT/"tests/xy2_stock")))
         subprocess.run([str(firmware)],check=True)
         stock=audition.ROOT/"tests/xy2_stock"
         start=work/"stock-first-note"
         audition.build(stock/"start.cpp",start,inc,(*flags,"-I",str(stock)))
         subprocess.run([str(start)],check=True)
+        player=work/"player-input"
+        audition.build(audition.ROOT/"tests/player_input.cpp",player,inc,
+                       (*flags,"-I",str(audition.ROOT/"tests/xy2_stock")))
+        subprocess.run([str(player)],check=True)
+        menu=work/"stock-menu"
+        audition.build(audition.ROOT/"tests/stock_menu.cpp",menu,inc,
+                       (*flags,"-I",str(audition.ROOT/"tests/xy2_stock")))
+        subprocess.run([str(menu)],check=True)
         end_to_end(work,inc)
     subprocess.run([sys.executable,"-B",str(audition.ROOT/"tests/xy2_package.py")],check=True)
 

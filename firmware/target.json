@@ -1,8 +1,7 @@
 {
   "target": "opxy-1.2.1",
-  "first_note_key_events": true,
   "mic_performance": true,
-  "native_record_arm": true,
+  "player_input": true,
   "source_pins": {
     "tooling/native.py": "e74b56461b083f31cdc1071d5c7d18e2e76d24ce7f3e9eb7c17a5e76ed3600fe",
     "profiles/opxy-1.2.1.json": "fd8d91362b64ed3d57cf32da5e102dbef65d44d7da8dc806d6c385ac94b26971",

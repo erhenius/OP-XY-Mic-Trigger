@@ -1,13 +1,13 @@
 # Mic Trigger player manual
 
-OP-XY OS 1.2.1 · Sweep2 edition · v0.1.0
+OP-XY OS 1.2.1 · Sweep2 edition
 
-Mic Trigger lets the internal mic play the instrument on a track. A tap can play a drum key. A sung note can play a synth with the length and phrasing of your voice. The sequencer records ordinary editable notes. For a printable copy, open the [illustrated manual](Mic-Trigger-Manual.pdf).
+Mic Trigger lets the internal mic play the instrument on a track. A tap can play a drum key. A sung note can play a synth with the length and phrasing of your voice. The sequencer records ordinary editable notes. The [v0.1.0 illustrated manual](Mic-Trigger-Manual.pdf) shows the original menu.
 
 ## Get sound in a minute
 
 1. Select the internal mic as the OP-XY input. Choose one of the eight instrument tracks. A patch with a sustained envelope makes it easy to hear where a Hum note ends.
-2. Hold **Shift** and press **Instrument** to open the preset settings. Turn **K1** through **settings** and **mod** to **MicTrig**.
+2. Hold **Shift** and press **Instrument** to open the preset settings. Turn **K1** through **settings** and **mod** to **MicTriggs**.
 3. Turn **K2** to select a row. Set **active → on**, **mode → Hum** and **hear → live** with **K3** or **K4**.
 4. Hum a steady pitch, then stop. The lips indicator opens when a sound is recognized. The panel reports **input pitch** and **velocity**. You can leave the panel and keep playing. Headphones help when your instrument sound is loud enough to enter the microphone.
 
@@ -34,11 +34,15 @@ Sing or hum one pitch at a time. Hold a vowel to sustain. A brief closure and fr
 
 ![A synthesized phrase gives four short G3 notes followed by one long G3](images/hum.gif)
 
+## Players
+
+Choose a player such as Hocket on the mic track and set **hear → live**. Hits send the assigned key. A Hum holds the detected pitch until release or a pitch change.
+
 ## Recording and playback
 
 | Starting point | Action | Result |
 | --- | --- | --- |
-| Stopped | Hold **Record**, tap **Play once**, then release both. | Step 1 flashes red. MicTrig shows **waiting for first hit** or **waiting for first note**. |
+| Stopped | Hold **Record**, tap **Play once**, then release both. | Step 1 flashes red. MicTriggs shows **waiting for first hit** or **waiting for first note**. |
 | Waiting | Make a learned hit or hum a note. | The transport starts at once. The first attack lands on step 1. A Hum note keeps its gate until release or Stop. |
 | Waiting | Play a keyboard note first. | Stock starts the take from the keyboard. |
 | Waiting | Press **Play** again, or press **Stop**. | Play selects the stock count-in. Stop cancels the waiting take. |
@@ -53,7 +57,7 @@ With **next pass**, finish the note before the loop comes back to its attack to 
 | Control | Function |
 | --- | --- |
 | **Shift + Instrument** | Open the preset settings for the selected instrument track. |
-| **K1 turn** | Move through **settings**, **mod** and **MicTrig**. |
+| **K1 turn** | Move through **settings**, **mod** and **MicTriggs**. |
 | **K2 turn** | Select a setting or one of eight hit slots. |
 | **K3 / K4 turn** | Edit the selected value or change the note assigned to a learned hit. |
 | **K3 / K4 click** | Open the selected sound map or start learning the selected slot. |

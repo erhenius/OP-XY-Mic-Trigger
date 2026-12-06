@@ -1,4 +1,13 @@
-# Mic Trigger v0.1.0
+# Updates since v0.1.0
+
+- **Instrument menu** — Turn K1 from **settings** through **mod** to **MicTriggs**. All three labels use the stock instrument menu’s font and size. The selection moves one row per detent. The sound map uses the native settings rows.
+- **Hit** — Teaching a slot reads the physical key and octave. Each learned sound previews and records its assigned note, including on a drum track without an active player.
+- **Players** — Mic notes use the instrument’s held-key path with active players such as Hocket. Hum sustains through release. Note-off follows the route used for note-on.
+- **Build and stage** — Verification accounts for the modified stock controller source and uses the matching build’s source generator when checking an earlier installation.
+
+The integrated source retains v0.1.0’s same-pitch Hum articulation and Record + Play standby. The host checks exercise both alongside distinct Hit assignments, player gates and the native menu. The illustrated PDF and animations show v0.1.0.
+
+## Mic Trigger v0.1.0
 
 First public source release for the OP-XY OS 1.2.1 Sweep2 build. Eren reported a full pass on XY2 for the Record Arm kit. The recognizer, platform code and build scripts in this release match that kit byte for byte.
 

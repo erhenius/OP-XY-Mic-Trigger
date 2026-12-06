@@ -105,7 +105,8 @@ class BuildTest(unittest.TestCase):
         self.new=copy.deepcopy(self.old); self.new['services'].append(mac.SERVICE)
         self.new['sizes']['allocated_span_bytes']+=44
         self.sources={'tooling/native.py':b'collection integration','sdk/mic.cpp':b'recognizer'}
-        self.stack.enter_context(patch.object(mac,'source_plan',return_value=self.sources))
+        self.planner=self.stack.enter_context(patch.object(mac,'build_source_hashes',
+            return_value={k:mac.hash_bytes(v) for k,v in self.sources.items()}))
         for name,value in self.sources.items():
             self.new['sources'][name]=mac.hash_bytes(value); save(self.run/'sdk',name,value)
         self.make_package(self.base,self.old,self.image_before)
@@ -172,6 +173,16 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(args[::2],['--machine','--extension']); self.assertTrue(all(Path(p).is_dir() for p in args[1::2]))
         with self.assertRaisesRegex(ValueError,'Missing selected'): mac.machine_args(self.base,{'collection':[{'path':'missing'}]})
 
+    def test_retry_uses_the_saved_launcher_checksum(self):
+        mac.launcher(self.run,self.new_hash)
+        with patch.object(mac,"stage") as stage:
+            mac.retry_stage(self.run)
+            stage.assert_called_once_with(self.run,self.new_hash)
+            (self.run/"Stage-Mic-Triggers-XY2.command").write_text("--expected invalid")
+            with self.assertRaisesRegex(ValueError,"verified image"):
+                mac.retry_stage(self.run)
+            self.assertEqual(stage.call_count,1)
+
     def test_upgrades_verified_previous_mic_build(self):
         import shutil
         earlier=self.base.parent/"mic-triggers-xy2-previous"
@@ -192,6 +203,23 @@ class BuildTest(unittest.TestCase):
         with self.assertRaises(ValueError): mac.previous_mic_run(self.base,"missing")
         save(earlier/"sdk","sdk/mic.cpp",b"modified")
         with self.assertRaisesRegex(ValueError,"source changed"): mac.previous_mic_run(self.base,prior_hash)
+
+
+class ArchivedGeneratorTest(unittest.TestCase):
+    def test_each_run_imports_its_own_generator_and_composer(self):
+        path="sdk/platform/opxy-1.2.1/extension_stock.cpp"
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for revision in ("previous","current"):
+                run=root/revision
+                save(run/"kit/tools","compose_xy2.py",f"controller = b'{revision}'".encode())
+                save(run/"kit/tools","xy2_target.py",(
+                    "import compose_xy2\ndef source_plan(sdk, kit):\n"
+                    f"    return {{'{path}': compose_xy2.controller}}\n").encode())
+                self.assertEqual(mac.build_source_hashes(root,run),
+                                 {path:mac.hash_bytes(revision.encode())})
+            self.assertEqual(mac.build_source_hashes(root,root/"previous"),
+                             {path:mac.hash_bytes(b"previous")})
 
 
 if __name__=='__main__': unittest.main()

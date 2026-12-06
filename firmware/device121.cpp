@@ -3,8 +3,8 @@
 #include "device_api.hpp"
 #include "../xy2/stock_record.hpp"
 #include "../xy2/stock_preview.hpp"
-#include <stock.hpp>
 #include "stock_start.hpp"
+#include <stock.hpp>
 #ifdef MIC_TRIGGERS_HOST_PORT
 #include "host_music_port.hpp"
 #else
@@ -31,46 +31,23 @@ u32 presenter() {
     const u32 depth=word(stack+0x14);
     return depth && depth<=5 ? word(stack+4*(depth-1)) : 0;
 }
-struct NativeMenu {
-    int track=-1;
-    bool waiting=false, opening=false, active=false;
-    u32 screen=0, top=0, project=0, last_keys=0;
-    Frame until=0;
-    void clear() {
-        if (active && xy2::gui) xy2::gui->sync_track(-1);
-        track=-1; waiting=opening=active=false;
-    }
-    void before(u32 key,bool down,bool chord) {
-        if (!down) return;
-        if (chord) {
-            const bool already=active && track==int(byte(kSelectedTrack));
-            clear(); opening=!already && byte(kSelectedTrack)<8 && word(project_id) && !word(loading);
-            return;
-        }
-        // The stock mode, track and module keys also exit from the Mic tab.
-        if ((key>=2 && key<=9) || (key>=14 && key<=21)) clear();
-    }
-    void after() {
-        if (!opening) return;
-        opening=false; waiting=active=true; track=int(byte(kSelectedTrack));
-        project=word(project_id); screen=word(kScreen); top=presenter(); until=now_us()+100000;
-    }
-    bool visible(int& target) {
-        if (!active) return false;
-        if (!byte(input_enabled) || !project || project!=word(project_id) || word(loading) ||
-            track!=int(byte(kSelectedTrack))) { clear(); return false; }
-        const u32 page=word(kScreen), controller=presenter();
-        if (waiting && now_us()<=until) { screen=page; top=controller; }
-        else { waiting=false; if (page!=screen || controller!=top) { clear(); return false; } }
-        target=track; return true;
-    }
-    u32 physical_keys() const {
-        u32 mask=0;
-        for (u32 n=0;n<24;++n) if (stock<u32(u32)>(0x8d5b7d7c)(26+n)) mask|=1u<<n;
-        return mask;
-    }
-};
-NativeMenu menu;
+// The instrument preferences controller singleton is returned at 8c0b388a.
+constexpr u32 preset_controller=0x08023944;
+bool in_preset(void*,int& track) {
+    if (presenter()!=preset_controller || !byte(input_enabled) || !word(project_id) || word(loading))
+        return false;
+    track=int(byte(kSelectedTrack));
+    return track<8;
+}
+int preset_position(void*) {
+    // The native K1 handler reads the raw encoder position at 8c0b3b3a.
+    return int(word(0x0802394c+0x10));
+}
+void preset_scroll(void*,int delta) {
+    // Stock K1 consumes event[1]. It updates both the tab and the stock K2 row.
+    const int event[2]={0,delta};
+    stock<void(u32,u32,const int*)>(0x8c0b3b10)(preset_controller,0,event);
+}
 RecordStandby standby;
 Controller* controller;
 firmware::Transport transport() {
@@ -117,8 +94,10 @@ bool start_on_sound(void*,const Pattern& p,StartRate& rate) {
     rate={tempo?tempo:audio_bpm_x10(),word(0x840a36e0+8*p.scale),word(0x840a36e4+8*p.scale)};
     return rate.valid() && stock_start::first_note();
 }
-bool in_preset(void*,int& track) { return menu.visible(track); }
-Platform host() { return {nullptr,in_preset,pattern,{nullptr,stock_preview,write_note},start_on_sound}; }
+void preview(void*,bool on,unsigned track,unsigned key,unsigned velocity) {
+    mt_stock_preview(on,track,key,velocity,on && controller && controller->previewing_hit());
+}
+Platform host() { return {nullptr,in_preset,pattern,{nullptr,preview,write_note},start_on_sound}; }
 
 struct AudioRole {
     AudioMusic music;
@@ -133,7 +112,11 @@ alignas(Controller) unsigned char gui_memory[sizeof(Controller)];
 alignas(AudioRole) unsigned char audio_memory[sizeof(AudioRole)];
 AudioRole* audio;
 Controller& controller_role() {
-    if (!controller) { controller=new(gui_memory) Controller(host()); xy2::gui=&controller->ui; }
+    if (!controller) {
+        controller=new(gui_memory) Controller(host());
+        xy2::gui=&controller->ui;
+        xy2::gui->native={nullptr,preset_position,preset_scroll};
+    }
     return *controller;
 }
 AudioRole& audio_role() {
@@ -211,22 +194,24 @@ void mt_audio_clock() {
     if (!audio || audio->music.engine.owner()<0) return;
     const auto t=audio_transport(); audio->music.tick(t.ticks96,t.bpm_x10,t.playing);
 }
-void mt_before_stock_key(opxy::u32 key,bool down,bool chord) {
-    menu.before(key,down,chord);
-    if (down && (key==52 || (key==51 && !shift_held())) && stock_start::waiting())
+void mt_before_stock_key(const opxy::u32* e) {
+    if (e[1] && (e[0]==52 || (e[0]==51 && !shift_held())) && stock_start::waiting())
         standby.yield_to_stock();
+    if (!controller || !e[1] || e[0]<26 || e[0]>=50 || !controller->ui.panel->map()) return;
+    int track=-1;
+    if (!in_preset(nullptr,track) || track!=controller->ui.panel->target()) return;
+    // The instrument's own physical key path (8c0b29b4..8c0b29ce).
+    const int octave=stock<int(u32)>(0x8d58f65c)(unsigned(track));
+    const unsigned note=stock<u32(u32,int)>(0x8d5b89ac)(e[0],octave);
+    controller->ui.bind_key(unsigned(track),note,true);
 }
 void mt_after_stock_key(opxy::u32 key) {
-    menu.after();
     if (key>=50 && key<=52) observe_transport(now_us());
 }
-void mt_stock_stopped() { standby.yield_to_stock(); }
-void mt_physical_note(opxy::u32 t,opxy::u32 note) {
+void mt_stock_note_input() {
     if (stock_start::waiting()) standby.yield_to_stock();
-    if (!controller || controller->ui.panel->target()!=int(t) || note>=128) return;
-    const u32 keys=menu.physical_keys();
-    if ((keys&~menu.last_keys) && controller->ui.bind_key(t,note,true)) menu.last_keys|=keys;
 }
+void mt_stock_stopped() { standby.yield_to_stock(); }
 void mt_gui_update() {
     static bool servicing=false;
     if (!stock_gui_role() || servicing) return;
@@ -236,11 +221,5 @@ void mt_gui_update() {
     const Frame now=now_us();
     const auto playback=observe_transport(now);
     wire::XYQueue queue; c.service(playback,now,wire::xy_send,&queue);
-    int t=-1;
-    if (c.ui.panel->map() && menu.visible(t)) {
-        const u32 keys=menu.physical_keys();
-        if (keys&~menu.last_keys) c.ui.bind_key(unsigned(t),drum_selected_key(unsigned(t)),true);
-        menu.last_keys=keys;
-    } else menu.last_keys=0;
     servicing=false;
 }

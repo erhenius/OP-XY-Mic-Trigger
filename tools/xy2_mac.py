@@ -5,12 +5,13 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from xy2_target import SERVICE, apply, digest, require, source_plan
+from xy2_target import SERVICE, apply, digest, require
 
 KIT=Path(__file__).resolve().parents[1]
 RUNS=Path.home()/"Developer/projects/Print-Player/runs"
@@ -115,10 +116,30 @@ def comparison(old,new,old_manifest,new_manifest,planned):
     require(new["sizes"]["allocated_span_bytes"]<=new["module_bytes"],"The complete collection does not fit.")
 
 
+def build_source_hashes(base,run):
+    # Each run retains both source generators. Import them together in a fresh
+    # interpreter so a newer staging kit cannot change an older build's plan.
+    kit=(run/"kit").resolve()
+    for module in ("xy2_target.py","compose_xy2.py"):
+        require((kit/"tools"/module).is_file(),f"Missing build generator in {kit}: {module}")
+    script = """import hashlib, json, sys
+from pathlib import Path
+kit, sdk = map(Path, sys.argv[1:])
+sys.path.insert(0, str(kit / 'tools'))
+from xy2_target import source_plan
+files = source_plan(sdk, kit)
+print(json.dumps({name: hashlib.sha256(data).hexdigest() for name, data in files.items()}))
+"""
+    result=subprocess.run([sys.executable,"-I","-B","-c",script,str(kit),str((base/"sdk").resolve())],
+                          text=True,capture_output=True)
+    require(result.returncode==0,f"Could not reproduce compiler inputs for {run}: {result.stderr.strip()}")
+    return json.loads(result.stdout)
+
+
 def checked_build(base,run):
     before,old,old_image=package(base); after,new,new_image=package(run)
     require(old_image==BASE_IMAGE and old_image!=new_image,"The candidate or baseline is incorrect.")
-    planned={name:hash_bytes(value) for name,value in source_plan(base/"sdk",run/"kit").items()}
+    planned=build_source_hashes(base,run)
     comparison(old,new,before,after,planned)
     for name,value in planned.items():
         require(digest(run/"sdk"/name)==value,"A source changed after the build: "+name)
@@ -167,6 +188,7 @@ def build(args):
 
 def previous_mic_run(base, image):
     """Find the verified local build corresponding to the firmware already on XY2."""
+    failures=[]
     for run in sorted(base.parent.glob("mic-triggers-xy2-*"),reverse=True):
         verification=run/"package/verification.json"
         if not verification.is_file(): continue
@@ -175,11 +197,16 @@ def previous_mic_run(base, image):
         except (OSError,ValueError):
             continue
         if not matches: continue
-        baseline_info=read(run/"baseline.json")
-        require(baseline_info.get("firmware_sha256")==BASE_IMAGE,"Previous run uses a different Sweep2 baseline.")
-        _,installed,verified=checked_build(base,run)
-        require(verified==image,"Previous Mic Triggers image changed since verification.")
-        return verified,installed
+        try:
+            baseline_info=read(run/"baseline.json")
+            require(baseline_info.get("firmware_sha256")==BASE_IMAGE,"Previous run uses a different Sweep2 baseline.")
+            _,installed,verified=checked_build(base,run)
+            require(verified==image,"Previous Mic Triggers image changed since verification.")
+            return verified,installed
+        except (OSError,ValueError,KeyError) as error:
+            failures.append(f"{run}: {error}")
+    if failures:
+        raise ValueError("Could not verify the installed Mic Triggers build.\n"+"\n".join(failures))
     raise ValueError("No verified local Mic Triggers build matches the firmware on XY2. Keep the previous build run beside Sweep2.")
 
 
@@ -254,14 +281,22 @@ def stage(run,expected):
           "Wait for firmware written ok before restarting.",flush=True)
 
 
+def retry_stage(run):
+    saved=run/"Stage-Mic-Triggers-XY2.command"
+    matches=re.findall(r'^exec [^\n]+ --stage "\$PWD" --expected ([a-f0-9]{64})$',saved.read_text(),re.M)
+    require(len(matches)==1,f"Could not identify the verified image in {saved}")
+    stage(run,matches[0])
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--baseline",type=Path); p.add_argument("--stock",type=Path); p.add_argument("--toolchain",type=Path)
-    p.add_argument("--stage",type=Path); p.add_argument("--expected"); args=p.parse_args()
+    p.add_argument("--retry-stage",type=Path); p.add_argument("--stage",type=Path); p.add_argument("--expected"); args=p.parse_args()
     require(sys.version_info>=(3,11) and platform.system()=="Darwin" and platform.machine()=="arm64",
             "Open the .command launcher on Apple Silicon with native Python 3.11 or newer.")
     print("Using Python",platform.python_version(),platform.machine(),sys.executable,flush=True)
-    if args.stage: stage(args.stage,args.expected)
+    if args.retry_stage: retry_stage(args.retry_stage)
+    elif args.stage: stage(args.stage,args.expected)
     else: build(args)
 
 

@@ -55,6 +55,9 @@ public:
     }
     Gui ui{};
     int owner() const { return online_ ? state_.owner() : -1; }
+    // A monitor attack runs synchronously inside recorder_.event(), before
+    // service advances delivered_. Read the mode recorded with that onset.
+    bool previewing_hit() const { return state_.hit_event(delivered_+1); }
     u32 epoch() const { return epoch_; }
     bool receive(const wire::Packet& packet,Frame us) {
         if (!endpoint_.receive(packet.bytes,packet.size)) return false;
