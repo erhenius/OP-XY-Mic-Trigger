@@ -1,6 +1,6 @@
 # OP-XY Mic Trigger
 
-Play an OP-XY instrument track with the internal microphone. **Hit** maps a sound you teach it to a key. **Hum** turns a sung line into pitched notes with their own attacks and lengths. Both can start an armed take on the first sound. The instrument on the track supplies the sound you hear.
+Play an OP-XY instrument track with the internal microphone. **Hit** maps a sound you teach it to a key. **Hum** turns a sung line into pitched notes with their own attacks and lengths. Both can start an armed take on the first sound. The instrument on the track supplies the sound you hear. [How Hum detects pitch](docs/MANUAL.md#how-hum-finds-a-note)
 
 ![Four same-pitch syllables produce four attacks, followed by one held note. The pitch and timing strip follow the recognizer.](docs/images/hum.gif)
 

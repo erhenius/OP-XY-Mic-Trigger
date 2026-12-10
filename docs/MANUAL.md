@@ -34,6 +34,16 @@ Sing or hum one pitch at a time. Hold a vowel to sustain. A brief closure and fr
 
 ![A synthesized phrase gives four short G3 notes followed by one long G3](images/hum.gif)
 
+### How Hum finds a note
+
+Hum listens for one voice. It averages groups of eight samples on each input channel, taking 44.1 kHz down to 5,512.5 Hz. For each snapshot it picks the channel with the greater peak-to-peak range. It compares a 96-sample window with delayed copies and sums the squared differences using fixed-point arithmetic.
+
+The first confident minimum gives a candidate period. If a vocal resonance makes part of the cycle look like a full cycle, a substantially better match near twice or three times the delay can replace it. Parabolic interpolation refines the period between samples. A clean recent cycle can finish the search early. Hum checks up to 12 delays per 64-frame audio block and completes a full 81-delay sweep in seven blocks, about 10.2 ms. Detecting a fresh note also takes enough voiced input and attack evidence.
+
+![Difference curve for a 220.5 Hz example tone with equally good matches at delays of 25, 50, and 75 samples. The first match gives the pitch.](images/hum-period.svg)
+
+The period becomes a note for the selected instrument. Transpose, scale and harmony determine which notes play and record. The track synthesizes the sound. Pitch lock controls how readily a held note moves to another key. Overlapping voices can give the tracker competing periods.
+
 ### Scales and harmony
 
 Turn **K2** to scroll to **scale**, **root** or **harmony**. Turn **K3** or **K4** to change the value. For a first scale test, use **Single**, transpose **0**, root **C** and scale **Major**. Sing F♯. It lands on G because F and G are equally close and ties resolve upward. **Off** keeps chromatic pitches.
