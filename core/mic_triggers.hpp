@@ -19,6 +19,7 @@ struct Settings {
     Hear hear=Hear::live;
     int transpose=0;
     int pitch_lock=default_lock;
+    int harmony=0, progression_index=0;
     int scale=0, root=0; // 0 is chromatic (off), roots count from C
 };
 struct Destination { Settings settings{}; Binding bindings[slots]{}; };

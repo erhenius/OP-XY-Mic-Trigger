@@ -156,6 +156,12 @@ public:
                 if (waiting_first_ && e.type==Type::note_on && e.record && e.target==int(pattern.track))
                     start_take(t.wait_since_us,e.at,frame,pattern,position);
                 recorder_.event(epoch_,e);
+                const unsigned chord=state_.intervals(delivered_+1);
+                if (chord) {
+                    Event tone=e;
+                    tone.key=e.key+int(chord&15); recorder_.event(epoch_,tone);
+                    tone.key=e.key+int(chord>>4); recorder_.event(epoch_,tone);
+                }
             }
             ++delivered_;
         }
@@ -224,6 +230,8 @@ private:
             case Control::hear: v.settings.hear=cmd.value?Hear::next_pass:Hear::live; break;
             case Control::transpose: v.settings.transpose=cmd.value; break;
             case Control::scale: v.settings.scale=cmd.value; break;
+            case Control::harmony: v.settings.harmony=cmd.value; break;
+            case Control::progression_index: v.settings.progression_index=cmd.value; break;
             case Control::root: v.settings.root=cmd.value; break;
             case Control::pitch_lock: v.settings.pitch_lock=cmd.value; break;
             case Control::rebind: v.keys[cmd.slot]=cmd.value; break;

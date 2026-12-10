@@ -440,6 +440,14 @@ void hum_scales() {
     expect(copy.engine.load_settings(data,n) && copy.engine.destination(2)->settings.root==11 &&
            copy.engine.destination(2)->settings.scale==s.scale,"scale settings round trip");
 }
+void progression_glide() {
+    Rig r; r.hum(Pitch::notes); r.silence();
+    Settings s=r.engine.destination(2)->settings; s.harmony=2;
+    expect(r.engine.configure(2,s),"set progression mode");
+    r.tone(300,[](int i){return 220.*std::exp2(double(i)/19200.);});
+    r.silence();
+    expect(r.get(Type::note_on).size()==1 && r.get(Type::note_off).size()==1,"glide advanced the progression");
+}
 void intentional_octave() {
     Rig r; r.hum(Pitch::notes); r.silence();
     r.tone(470,[](int i){return i>=9000 && i<10000 ? 440. : i>=17500 ? 440. : 220.;});
@@ -473,7 +481,7 @@ int main() {
         {"onset across a loop boundary",boundary},{"retrigger across an existing gate",overlapping_hit},
         {"harmonic voice",harmonic_voice},{"changing hum timbre",changing_hum_timbre},
         {"sustained octave and brief excursion",intentional_octave},{"hit decay discrimination",off_target_hit},
-        {"held A, breath dip, legato semitone and release",held_phrase},{"editable pitch lock",lock_control},{"Hum scales and roots",hum_scales},
+        {"held A, breath dip, legato semitone and release",held_phrase},{"editable pitch lock",lock_control},{"Hum scales and roots",hum_scales},{"one chord per sung attack",progression_glide},
         {"alternating tap rolls over a ringing background at 62.5 and 40 ms",ringing_roll}};
     for (const auto& test:tests) {
         try {test.test(); ++passed; std::printf("PASS %s\n",test.name);}

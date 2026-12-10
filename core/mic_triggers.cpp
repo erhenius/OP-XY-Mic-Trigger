@@ -1,5 +1,5 @@
 #include "mic_triggers.hpp"
-#include "scales.hpp"
+#include "harmony.hpp"
 
 namespace mic_triggers {
 namespace {
@@ -19,10 +19,11 @@ int velocity(unsigned peak) {
 }
 bool Engine::configure(int target, Settings s) {
     if (target<0 || target>=destinations || s.transpose < -48 || s.transpose > 48 ||
+        s.harmony<single_note || s.harmony>progression || s.progression_index<0 || s.progression_index>=progression_count ||
         s.root<0 || s.root>=12 || s.scale<0 || s.scale>=scale_count ||
         s.pitch_lock<0 || s.pitch_lock>lock_steps) return false;
     const auto& old=dest_[target].settings;
-    if (old.scale==s.scale && old.root==s.root && old.mode==s.mode && old.pitch==s.pitch && old.hear==s.hear && old.transpose==s.transpose) {
+    if (old.harmony==s.harmony && old.progression_index==s.progression_index && old.scale==s.scale && old.root==s.root && old.mode==s.mode && old.pitch==s.pitch && old.hear==s.hear && old.transpose==s.transpose) {
         if (owner_==target && s.pitch_lock!=old.pitch_lock) step_count_=0;
         dest_[target].settings.pitch_lock=s.pitch_lock;
         return true;
@@ -206,7 +207,9 @@ void Engine::pitch_value(int cents,Frame evidence) {
     }
     jump_count_=0; jump_pitch_=-1; last_pitch_=cents;
     int key=bound_key((cents+50)/100+settings.transpose);
-    if (settings.scale && settings.pitch==Pitch::notes) key=snap(key,settings.root,settings.scale);
+    if (settings.harmony==progression && melody_.on) return;
+    const int scale=settings.harmony==sung_roots && !settings.scale ? 1 : settings.scale;
+    if (scale && settings.harmony!=progression && settings.pitch==Pitch::notes) key=snap(key,settings.root,scale);
     const int absolute=cents+settings.transpose*100;
     const Frame half_window=PitchTracker::analysis_frames/2;
     Frame position=evidence>half_window ? evidence-half_window : 0;

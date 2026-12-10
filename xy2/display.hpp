@@ -22,7 +22,11 @@ template<class Surface>
 void draw_panel(Surface& p, const Panel& menu, const View& v, int last_key, int velocity,
                 bool bends, bool online) {
     const int focus = !online ? -1 : menu.map() ? menu.slot() : menu.row();
-    p.begin_rows(focus);
+    const int offset=online && !menu.map() && focus>6 ? focus-6 : 0;
+    p.begin_rows(focus-offset);
+    auto setting=[&](int i,const char* label,const char* value) {
+        if (i>=offset && i-offset<7) p.row(i-offset,label,value);
+    };
     if (!online) {
         p.row(0,"connecting to mic","");
         p.end_rows();
@@ -46,26 +50,31 @@ void draw_panel(Surface& p, const Panel& menu, const View& v, int last_key, int 
         p.end_rows();
         return;
     }
-    p.row(0,"active",armed?"on":"off");
-    p.row(1,"mode",hum?"Hum":"Hit");
+    setting(0,"active",armed?"on":"off");
+    setting(1,"mode",hum?"Hum":"Hit");
     if (hum) {
-        if (bends) p.row(2,"pitch",v.settings.pitch==Pitch::bends?"bends":"notes");
+        if (bends) setting(2,"pitch",v.settings.pitch==Pitch::bends?"bends":"notes");
         else {
             number(value,v.settings.pitch_lock*5);
             unsigned end=0;
             while (value[end]) ++end;
             value[end++]='%'; value[end]=0;
-            p.row(2,"pitch lock",value);
+            setting(2,"pitch lock",value);
         }
         number(value,v.settings.transpose);
-        p.row(3,"transpose",value);
-    } else p.row(2,"sound map","open");
+        setting(3,"transpose",value);
+    } else setting(2,"sound map","open");
     if (hum) {
-        p.row(5,"scale",scales[v.settings.scale].name);
-        p.row(6,"root",root_names[v.settings.root]);
+        const int mode=v.settings.harmony;
+        const Progression& preset=progressions[v.settings.progression_index];
+        const int scale=mode==progression?preset.scale:(mode==sung_roots && !v.settings.scale?1:v.settings.scale);
+        setting(5,mode==progression?"preset scale":"scale",scales[scale].name);
+        setting(7,"harmony",mode==progression?"Progression":mode==sung_roots?"Sung roots":"Single");
+        if (mode==progression) setting(8,"progression",preset.name);
+        setting(6,"root",root_names[v.settings.root]);
     }
     const int hear_row=hum?4:3;
-    p.row(hear_row,"hear",v.settings.hear==Hear::live?"live":"next pass");
+    setting(hear_row,"hear",v.settings.hear==Hear::live?"live":"next pass");
     if (armed) {
         name_note(value,last_key);
         if (hum) {

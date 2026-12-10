@@ -1,9 +1,9 @@
 #pragma once
 #include "../core/mic_triggers.hpp"
-#include "../core/scales.hpp"
+#include "../core/harmony.hpp"
 
 namespace mic_triggers { namespace xy2 {
-enum class Control : u8 { arm, mode, hear, pitch, transpose, learn, bind, rebind, cancel, click_guard, pitch_lock, scale, root };
+enum class Control : u8 { arm, mode, hear, pitch, transpose, learn, bind, rebind, cancel, click_guard, pitch_lock, scale, root, harmony, progression_index };
 struct Command { Control control; int target, slot, value; };
 enum class Lesson : u8 { idle, sound, key, settling };
 struct View {
@@ -61,6 +61,8 @@ public:
             if (c.value < -48 || c.value > 48) return false;
             s.transpose = c.value; break;
         case Control::scale: s.scale=c.value; break;
+        case Control::harmony: s.harmony=c.value; break;
+        case Control::progression_index: s.progression_index=c.value; break;
         case Control::root: s.root=c.value; break;
         case Control::pitch_lock:
             s.pitch_lock=c.value; break;
@@ -117,10 +119,17 @@ public:
             if (row_ == 3 && v.settings.mode == Mode::hum)
                 send(Control::transpose, adjust(v.settings.transpose, steps, -48, 48));
             if (row_ == (v.settings.mode == Mode::hum ? 4 : 3)) send(Control::hear, direction);
-            if (v.settings.mode == Mode::hum && row_ == 5)
-                send(Control::scale, adjust(v.settings.scale, steps, 0, scale_count-1));
+            if (v.settings.mode == Mode::hum && v.settings.harmony!=progression && row_ == 5) {
+                const int minimum=v.settings.harmony==sung_roots?1:0;
+                const int scale=v.settings.scale<minimum?minimum:v.settings.scale;
+                send(Control::scale,adjust(scale,steps,minimum,scale_count-1));
+            }
             if (v.settings.mode == Mode::hum && row_ == 6)
                 send(Control::root, adjust(v.settings.root, steps, 0, 11));
+            if (v.settings.mode==Mode::hum && row_==7)
+                send(Control::harmony,adjust(v.settings.harmony,steps,single_note,progression));
+            if (v.settings.mode==Mode::hum && row_==8 && v.settings.harmony==progression)
+                send(Control::progression_index,adjust(v.settings.progression_index,steps,0,progression_count-1));
         }
         return true;
     }
@@ -140,7 +149,7 @@ public:
             v.owner != target_ || v.lesson != Lesson::key || int(v.learning_slot) != slot_) return false;
         return send(Control::bind, int(key));
     }
-    static int rows(const View& v) { return v.settings.mode == Mode::hum ? 7 : 4; }
+    static int rows(const View& v) { return v.settings.mode == Mode::hum ? (v.settings.harmony==progression?9:8) : 4; }
 private:
     static int adjust(int value, int delta, int lo, int hi) {
         return delta < lo-value ? lo : delta > hi-value ? hi : value+delta;

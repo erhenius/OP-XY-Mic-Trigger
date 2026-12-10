@@ -239,6 +239,42 @@ void record_linked_syllables(bool next_pass) {
                               r.live[2*i].key==55 && r.live[2*i+1].key==55,"unpaired live syllable");
     }
 }
+void record_harmony(int mode,bool silent) {
+    Rig r;
+    r.gui_period=7; r.advance(70); r.select_mic(); r.turn(2,1); r.turn(1,1); r.turn(2,1);
+    r.turn(1,3);
+    if (silent) r.turn(2,1);
+    r.turn(1,3); r.turn(2,mode);
+    if (mode==progression) { r.turn(1,1); r.turn(2,1); } // ii-V-I
+    View v; int key,vel;
+    check(r.gui.ui.read(r.gui.ui.context,r.displayed,v,key,vel) && v.settings.harmony==mode &&
+          v.settings.progression_index==(mode==progression?1:0),"harmony controls");
+    u8 bytes[256];
+    const unsigned size=r.audio.engine.save_settings(bytes,sizeof bytes);
+    Engine copy(nullptr,nullptr);
+    check(copy.load_settings(bytes,size) && copy.destination(3)->settings.harmony==mode &&
+          copy.destination(3)->settings.progression_index==v.settings.progression_index,"harmony settings round trip");
+    r.menu=false; r.hum=true; r.advance(40); r.wait_since=r.at*1000000/44100; r.advance(40);
+    r.syllable_spacing=5120;
+    r.sound(r.at+512,4*r.syllable_spacing);
+    while (r.at<r.target_off+6000) r.step();
+    check(r.starts==1 && r.pattern.size()==12 && r.pattern[0].position==0,"four syllables start one chord take");
+    check(r.live.size()==(silent?0u:24u),"chord monitor on/off pairs");
+    const int expected[4][3]={{2,5,9},{7,11,2},{0,4,7},{2,5,9}};
+    for (unsigned i=0;i<4;++i) {
+        unsigned mask=0;
+        for (unsigned j=0;j<3;++j) {
+            const auto& n=r.pattern[3*i+j];
+            mask|=1u<<(n.key%12);
+            check(n.length && n.position==r.pattern[3*i].position && n.length==r.pattern[3*i].length,"triad gate");
+            if (!silent) check(r.live[6*i+j].on && !r.live[6*i+j+3].on &&
+                r.live[6*i+j].key==n.key && r.live[6*i+j+3].key==n.key,"unpaired chord tone");
+        }
+        unsigned wanted=0;
+        for (int pc:expected[i]) wanted|=1u<<pc;
+        check(mask==(mode==progression?wanted:((1u<<7)|(1u<<11)|(1u<<2))),"wrong chord or progression wrap");
+    }
+}
 void quick_live_hits() {
     Rig r; r.gui_period=7; r.advance(70); r.select_mic(); r.turn(2,1);
     r.turn(1,2); r.button(12); r.button(12); r.advance(85);
@@ -373,6 +409,7 @@ int main() {
     try {
         first_hit_at_play(); stopped_live_hum(); record_linked_syllables(false); record_linked_syllables(true);
         two_hit_slots(); quick_live_hits(); run(3); run(11); run(7,false);
+        for (int mode:{sung_roots,progression}) for (bool silent:{true,false}) record_harmony(mode,silent);
         stock_standby(); hum_scale_controls(); track_clock_after_start(); cancel_wait();
         for (bool hit:{true,false}) for (bool silent:{true,false}) start_on_first_sound(hit,silent);
     } catch (const std::exception& e) {
