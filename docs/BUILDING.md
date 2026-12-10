@@ -14,6 +14,10 @@ The Apple Silicon collection uses Open-XY 0.0.8, SDK API 1.42 and stock OP-XY OS
 
 The baseline build receipt records offline verification. An on-device pass for an earlier SDK or standalone package applies to that build. Upstream staging subsequently declared API 1.43; this collection record covers 1.42. [Upstream SDK declaration at the checked revision](https://github.com/etcetc000/open-xy/blob/1059d7ae510f6615bb988b99433f5817a9c36d83/tooling/machines.py)
 
+## SDK 1.43 host verification
+
+With Open-XY checked out at `1059d7ae510f6615bb988b99433f5817a9c36d83`, run `python3 tools/check.py --sdk /path/to/open-xy` from this repository. The checks passed with the 1.43 headers, including recognition, first-note timing, player input, WAV-to-MIDI conversion and the simulated launcher tests. The native collection build verified above still uses SDK 1.42.
+
 ## Sweep2 build
 
 This build targets OS 1.2.1 and the Morph Sweep2 collection on XY2. The launchers build the music service into that collection. A stock OP-XY and a download of this repository alone do not provide the Sweep2 baseline.
