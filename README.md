@@ -6,6 +6,8 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 
 **[Illustrated player manual (PDF)](docs/Mic-Trigger-Manual.pdf)** · **[Text manual and controls](docs/MANUAL.md)** · **[Build and installation](docs/BUILDING.md)** · **[Release notes](RELEASE.md)**
 
+**SDK compatibility.** The Hum Chords collection kit integrates Mic Trigger with Open-XY 0.0.8 / SDK 1.42 on Apple Silicon. It requires the matching beta collection and adds scales, sung-root chords and progressions. The repository launcher below builds against the earlier Sweep2 baseline. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
+
 ## Play your first note
 
 1. Select the internal mic as the input. Choose an instrument track and a patch that sustains when you hold a key.
