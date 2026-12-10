@@ -125,7 +125,6 @@ def main():
                        (*flags,"-I",str(audition.ROOT/"tests/xy2_stock")))
         subprocess.run([str(menu)],check=True)
         end_to_end(work,inc)
-    subprocess.run([sys.executable,"-B",str(audition.ROOT/"tests/xy2_package.py")],check=True)
 
 if __name__=="__main__":
     main()

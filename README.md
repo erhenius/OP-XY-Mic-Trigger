@@ -4,9 +4,9 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 
 ![Four same-pitch syllables produce four attacks, followed by one held note. The pitch and timing strip follow the recognizer.](docs/images/hum.gif)
 
-**[Illustrated player manual (PDF)](docs/Mic-Trigger-Manual.pdf)** · **[Text manual and controls](docs/MANUAL.md)** · **[Build and installation](docs/BUILDING.md)** · **[Release notes](RELEASE.md)**
+**[Illustrated player manual (PDF)](docs/Mic-Trigger-Manual.pdf)** · **[Text manual and controls](docs/MANUAL.md)** · **[Build requirements and verification](docs/BUILDING.md)** · **[Release notes](RELEASE.md)**
 
-**SDK compatibility.** The Hum Chords collection kit integrates Mic Trigger with Open-XY 0.0.8 / SDK 1.42 on Apple Silicon. It requires the matching beta collection and adds scales, sung-root chords and progressions. The repository launcher below builds against the earlier Sweep2 baseline. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
+**SDK compatibility.** The Hum Chords collection kit integrates Mic Trigger with Open-XY 0.0.8 / SDK 1.42 on Apple Silicon. It requires the matching beta collection and adds scales, sung-root chords and progressions. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 
 ## Play your first note
 
@@ -50,10 +50,10 @@ Recorded notes save with the project. Mic settings and learned hit maps last for
 
 ## Compatibility
 
-The hardware-tested release targets **OP-XY OS 1.2.1** with the verified **Morph Sweep2** collection on **XY2**. The build launcher runs on Apple Silicon and needs the matching local collection, Blackfin toolchain and stock image. The source archive includes the two Mac launchers. See the [build guide](docs/BUILDING.md).
+The hardware-tested release targets **OP-XY OS 1.2.1** with the Morph Sweep2 collection. The current source includes the recognition engine, platform integration and desktop checks. A native firmware build requires the matching collection. See the [build requirements and SDK verification](docs/BUILDING.md).
 
 ## Development and credits
 
-Run `python3 tools/check.py` for the recognition, transport, recording, MIDI and packaging checks. The desktop exporter and a sample MIDI file are described in the [player manual](docs/MANUAL.md#desktop-midi).
+Run `python3 tools/check.py` for the recognition, transport, recording and MIDI checks. The desktop exporter and a sample MIDI file are described in the [player manual](docs/MANUAL.md#desktop-midi).
 
 Mic Trigger is released under [GPLv3](LICENSE). The native services and audio headers use the [Open-XY SDK](https://github.com/etcetc000/open-xy). The pitch tracker and note-period table derive from kristapskristaps' [Auto Tune v0.2.2](https://github.com/kristapskristaps/xy-machines/tree/autotune-v0.2.2/extensions/autotune). Both carry the [Open-XY MIT notice](third_party/Open-XY-LICENSE.txt). The archived v0.1.0 illustrations use [Liberation Sans under the SIL Open Font License](third_party/Menu-Font-LICENSE.txt).

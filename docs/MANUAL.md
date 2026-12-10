@@ -109,4 +109,4 @@ python3 tools/audition.py hum.wav --pitch bends --out hum-bends.mid
 python3 tools/audition.py taps.wav --hit 36=table.wav --hit 38=rim.wav --out hits.mid
 ```
 
-For the hardware prerequisites, verified build and staging procedure, see [Build and install](BUILDING.md).
+See the [build requirements and verification record](BUILDING.md) for the supported firmware and collection.
