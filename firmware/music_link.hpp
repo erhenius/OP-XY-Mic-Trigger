@@ -19,13 +19,13 @@ inline bool ours(const wire::Header& h) {
 }
 inline u32 encode_command(Command c) {
     if (c.target<0 || c.target>=int(voice_tracks) || c.slot<0 || c.slot>=int(slots) ||
-        c.value < -48 || c.value>127 || unsigned(c.control)>unsigned(Control::pitch_lock)) return 0;
+        c.value < -48 || c.value>127 || unsigned(c.control)>unsigned(Control::root)) return 0;
     return (unsigned(c.control)+1u)<<16 | unsigned(c.target)<<12 |
            unsigned(c.slot)<<8 | unsigned(c.value+48);
 }
 inline bool decode_command(u32 word,Command& c) {
     const unsigned verb=word>>16, dest=(word>>12)&15, slot=(word>>8)&15;
-    if (!verb || verb>unsigned(Control::pitch_lock)+1 || dest>=voice_tracks || slot>=slots || (word&255)>175) return false;
+    if (!verb || verb>unsigned(Control::root)+1 || dest>=voice_tracks || slot>=slots || (word&255)>175) return false;
     c={Control(verb-1),int(dest),int(slot),int(word&255)-48};
     // This hardware cut publishes discrete notes. All command fields are checked
     // again by the recognition engine, including whether the lesson is active.
@@ -54,6 +54,9 @@ struct Snapshot {
         v.settings.mode=s&1?Mode::hum:Mode::hit; v.settings.hear=s&2?Hear::next_pass:Hear::live;
         v.settings.transpose=int((s>>2)&127)-48;
         v.settings.pitch_lock=int((s>>9)&31);
+        v.settings.scale=int((s>>14)&31);
+        v.settings.root=int((s>>19)&15);
+        if (v.settings.scale>=scale_count || v.settings.root>=12) return false;
         v.indicator=v.owner<0?Indicator::off:(data[1]&(1u<<9)?Indicator::recognized:Indicator::listening);
         v.input_seen=(data[1]&(1u<<30))!=0;
         if (v.owner==t) { v.lesson=Lesson((data[1]>>4)&3); v.learning_slot=(data[1]>>6)&7; }
@@ -117,7 +120,8 @@ public:
             const Destination& d=*engine.destination(int(t));
             const unsigned i=8+3*t;
             b.publish(i,u32(d.settings.mode==Mode::hum)|(u32(d.settings.hear==Hear::next_pass)<<1)|
-                        (u32(d.settings.transpose+48)<<2)|(u32(d.settings.pitch_lock)<<9));
+                        (u32(d.settings.transpose+48)<<2)|(u32(d.settings.pitch_lock)<<9)|
+                        (u32(d.settings.scale)<<14)|(u32(d.settings.root)<<19));
             for (unsigned group=0;group<2;++group) {
                 u32 keys=0;
                 for (unsigned j=0;j<4;++j) {

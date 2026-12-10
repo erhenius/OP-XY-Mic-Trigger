@@ -60,12 +60,26 @@ void draw_panel(Surface& p, const Panel& menu, const View& v, int last_key, int 
         number(value,v.settings.transpose);
         p.row(3,"transpose",value);
     } else p.row(2,"sound map","open");
-    const int hear_row=Panel::rows(v)-1;
+    if (hum) {
+        p.row(5,"scale",scales[v.settings.scale].name);
+        p.row(6,"root",root_names[v.settings.root]);
+    }
+    const int hear_row=hum?4:3;
     p.row(hear_row,"hear",v.settings.hear==Hear::live?"live":"next pass");
     if (armed) {
         name_note(value,last_key);
-        p.row(6,hum?"input pitch":"last hit",value);
-        if (velocity>0 && velocity<=127) {
+        if (hum) {
+            char summary[16]{}, vel[8];
+            unsigned i=0;
+            while (value[i]) { summary[i]=value[i]; ++i; }
+            if (velocity>0 && velocity<=127) {
+                summary[i++]='/';
+                number(vel,velocity);
+                for (unsigned j=0;vel[j];++j) summary[i++]=vel[j];
+            }
+            p.row(7,"note / velocity",summary);
+        } else p.row(6,"last hit",value);
+        if (!hum && velocity>0 && velocity<=127) {
             number(value,velocity);
             p.row(7,"velocity",value);
         }

@@ -1,8 +1,9 @@
 #pragma once
 #include "../core/mic_triggers.hpp"
+#include "../core/scales.hpp"
 
 namespace mic_triggers { namespace xy2 {
-enum class Control : u8 { arm, mode, hear, pitch, transpose, learn, bind, rebind, cancel, click_guard, pitch_lock };
+enum class Control : u8 { arm, mode, hear, pitch, transpose, learn, bind, rebind, cancel, click_guard, pitch_lock, scale, root };
 struct Command { Control control; int target, slot, value; };
 enum class Lesson : u8 { idle, sound, key, settling };
 struct View {
@@ -59,6 +60,8 @@ public:
         case Control::transpose:
             if (c.value < -48 || c.value > 48) return false;
             s.transpose = c.value; break;
+        case Control::scale: s.scale=c.value; break;
+        case Control::root: s.root=c.value; break;
         case Control::pitch_lock:
             s.pitch_lock=c.value; break;
         case Control::mode:
@@ -113,7 +116,11 @@ public:
             }
             if (row_ == 3 && v.settings.mode == Mode::hum)
                 send(Control::transpose, adjust(v.settings.transpose, steps, -48, 48));
-            if (row_ == rows(v)-1) send(Control::hear, direction);
+            if (row_ == (v.settings.mode == Mode::hum ? 4 : 3)) send(Control::hear, direction);
+            if (v.settings.mode == Mode::hum && row_ == 5)
+                send(Control::scale, adjust(v.settings.scale, steps, 0, scale_count-1));
+            if (v.settings.mode == Mode::hum && row_ == 6)
+                send(Control::root, adjust(v.settings.root, steps, 0, 11));
         }
         return true;
     }
@@ -133,7 +140,7 @@ public:
             v.owner != target_ || v.lesson != Lesson::key || int(v.learning_slot) != slot_) return false;
         return send(Control::bind, int(key));
     }
-    static int rows(const View& v) { return v.settings.mode == Mode::hum ? 5 : 4; }
+    static int rows(const View& v) { return v.settings.mode == Mode::hum ? 7 : 4; }
 private:
     static int adjust(int value, int delta, int lo, int hi) {
         return delta < lo-value ? lo : delta > hi-value ? hi : value+delta;

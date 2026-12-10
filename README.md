@@ -27,6 +27,8 @@ An active player such as Hocket receives the mic note as a held key. A learned H
 
 ![Record and one Play press arm the sequencer. Step 1 blinks until a recognized sound starts the take.](docs/images/record-arm.gif)
 
+In **MicTriggs → Hum**, choose **scale** and **root** to snap live and recorded notes to the nearest note in that scale after transposition. Equal distances resolve upward. Scale defaults to **Off**. **Pitch lock** still controls how steadily Hum tracks pitch changes.
+
 Recorded notes save with the project. Mic settings and learned hit maps last for the current project session. The GIFs and illustrated PDF show v0.1.0. The current menu uses the instrument’s native type and spacing. The captions, step lights and note strip illustrate the gestures. The Hum note timings come from the recognizer processing a synthesized phrase.
 
 ## Compatibility

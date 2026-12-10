@@ -347,6 +347,17 @@ void stock_standby() {
     check(!arm.observe(true,nullptr,700) && arm.observe(true,&other,800)==800,"activating a mic in standby");
     check(!arm.observe(false,&other,900) && !arm.matches(other),"release/Stop retained a take");
 }
+void hum_scale_controls() {
+    Rig r; r.advance(70); r.select_mic();
+    r.turn(1,1); r.turn(2,1); // Hum
+    r.turn(1,4); r.turn(2,17);
+    r.turn(1,1); r.turn(2,11);
+    View v{}; int key=0,vel=0;
+    check(r.gui.ui.read(r.gui.ui.context,r.displayed,v,key,vel) &&
+          v.settings.scale==17 && v.settings.root==11,"Hum scale/root display");
+    const auto& s=r.audio.engine.destination(r.displayed)->settings;
+    check(s.scale==17 && s.root==11,"Hum scale/root command routing");
+}
 void track_clock_after_start() {
     FirstNoteTake take;
     Pattern pattern={1,1,0,3,200,7680,1,7};
@@ -362,7 +373,7 @@ int main() {
     try {
         first_hit_at_play(); stopped_live_hum(); record_linked_syllables(false); record_linked_syllables(true);
         two_hit_slots(); quick_live_hits(); run(3); run(11); run(7,false);
-        stock_standby(); track_clock_after_start(); cancel_wait();
+        stock_standby(); hum_scale_controls(); track_clock_after_start(); cancel_wait();
         for (bool hit:{true,false}) for (bool silent:{true,false}) start_on_first_sound(hit,silent);
     } catch (const std::exception& e) {
         std::fprintf(stderr,"%s\n",e.what()); return 1;
