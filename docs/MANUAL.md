@@ -2,7 +2,7 @@
 
 OP-XY OS 1.2.1 · Sweep2 edition
 
-Mic Trigger lets the internal mic play the instrument on a track. A tap can play a drum key. A sung note can play a synth with the length and phrasing of your voice. The sequencer records ordinary editable notes. The [v0.1.0 illustrated manual](Mic-Trigger-Manual.pdf) shows the original menu.
+Mic Trigger lets the internal mic play the instrument on a track. A tap can play a drum key. A sung note can play a synth with the length and phrasing of your voice. The sequencer records ordinary editable notes. The [illustrated manual](Mic-Trigger-Manual.pdf) includes the original menu walkthrough and a Hum progression reference on the final page.
 
 ## Get sound in a minute
 
@@ -33,6 +33,20 @@ Sing or hum one pitch at a time. Hold a vowel to sustain. A brief closure and fr
 | **hear** | **live** / **next pass** | Choose immediate instrument sound or hear the recorded part when the loop returns. |
 
 ![A synthesized phrase gives four short G3 notes followed by one long G3](images/hum.gif)
+
+### Scales and harmony
+
+Turn **K2** to scroll to **scale**, **root** or **harmony**. Turn **K3** or **K4** to change the value. For a first scale test, use **Single**, transpose **0**, root **C** and scale **Major**. Sing F♯. It lands on G because F and G are equally close and ties resolve upward. **Off** keeps chromatic pitches.
+
+| Harmony | What to sing | What the track plays and records |
+| --- | --- | --- |
+| Single | A melody | One note at a time, transposed and then snapped to the selected scale. |
+| Sung roots | The root of each chord | Three notes built on each sung root by taking alternate scale tones. With C Major, singing C then D gives C–E–G then D–F–A. Scale Off uses Major for these chords. |
+| Progression | One syllable per chord, even on the same pitch | The preset chooses the scale and chord order. Root sets the key. The first sung pitch sets the register, and later chords use nearby inversions. |
+
+![Four sung attacks in C advance through C, G, A minor and F. A held vowel sustains its chord.](images/hum-progression.png)
+
+Try **ii–V–I** for a three-attack loop or **i–IV** for a two-attack Dorian loop. Turn **active** off and back on to restart from the first chord. For the full preset list, see the [README](../README.md#hum-scales-and-chords).
 
 ## Players
 

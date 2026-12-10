@@ -27,6 +27,8 @@ An active player such as Hocket receives the mic note as a held key. A learned H
 
 ![Record and one Play press arm the sequencer. Step 1 blinks until a recognized sound starts the take.](docs/images/record-arm.gif)
 
+## Hum scales and chords
+
 In **MicTriggs → Hum**, choose **scale** and **root** to snap live and recorded notes to the nearest note in that scale after transposition. Equal distances resolve upward. Scale defaults to **Off**. **Pitch lock** still controls how steadily Hum tracks pitch changes.
 
 Scroll down in **Hum** to **harmony**. **Single** plays the detected note. **Sung roots** harmonizes each detected root with two more notes from the selected scale, using Major when Scale is Off. **Progression** advances one chord per sung attack and loops the chosen preset. The Root setting transposes the progression. The preset supplies its scale, and the first sung pitch sets its register. Slides and vibrato within a syllable sustain the chord. Successive chords use nearby inversions. Each chord records as three editable notes. To restart the progression, turn Active off and on.
@@ -40,7 +42,9 @@ Scroll down in **Hum** to **harmony**. **Single** plays the detected note. **Sun
 | i–IV | Dorian |
 | I–IV–V | Major |
 
-Recorded notes save with the project. Mic settings and learned hit maps last for the current project session. The GIFs and illustrated PDF show v0.1.0. The current menu uses the instrument’s native type and spacing. The captions, step lights and note strip illustrate the gestures. The Hum note timings come from the recognizer processing a synthesized phrase.
+![One syllable per chord in C major, showing the four attacks and their chord tones.](docs/images/hum-progression.png)
+
+Recorded notes save with the project. Mic settings and learned hit maps last for the current project session. The GIFs and original PDF walkthrough show v0.1.0. The final PDF page covers Hum progressions. The current menu uses the instrument’s native type and spacing. The captions, step lights and note strip illustrate the gestures. The Hum note timings come from the recognizer processing a synthesized phrase.
 
 ## Compatibility
 

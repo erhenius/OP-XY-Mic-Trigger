@@ -1,11 +1,13 @@
 # Updates since v0.1.0
 
+- **Hum scales** — Choose among 17 scales and 12 roots, or leave Scale off for chromatic playing. Transposition happens before snapping.
+- **Hum harmony** — Play single notes, build chords from sung roots, or advance through six progressions with separate syllables. Chords record as three editable notes. See the [player guide](docs/MANUAL.md#scales-and-harmony).
 - **Instrument menu** — Turn K1 from **settings** through **mod** to **MicTriggs**. All three labels use the stock instrument menu’s font and size. The selection moves one row per detent. The sound map uses the native settings rows.
 - **Hit** — Teaching a slot reads the physical key and octave. Each learned sound previews and records its assigned note, including on a drum track without an active player.
 - **Players** — Mic notes use the instrument’s held-key path with active players such as Hocket. Hum sustains through release. Note-off follows the route used for note-on.
 - **Build and stage** — Verification accounts for the modified stock controller source and uses the matching build’s source generator when checking an earlier installation.
 
-The integrated source retains v0.1.0’s same-pitch Hum articulation and Record + Play standby. The host checks exercise both alongside distinct Hit assignments, player gates and the native menu. The illustrated PDF and animations show v0.1.0.
+The integrated source retains v0.1.0’s same-pitch Hum articulation and Record + Play standby. The host checks exercise both alongside distinct Hit assignments, player gates and the native menu. The animations show v0.1.0. The illustrated PDF includes a new progression reference.
 
 ## Mic Trigger v0.1.0
 
