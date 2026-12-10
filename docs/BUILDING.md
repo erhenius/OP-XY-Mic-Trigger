@@ -1,5 +1,23 @@
 # Build and install Mic Trigger
 
+## SDK 1.42 collection build
+
+The Apple Silicon collection uses Open-XY 0.0.8, SDK API 1.42 and stock OP-XY OS 1.2.1. Its baseline linked 55 machines with seven extensions. Rebuilding the baseline from source reproduced its firmware digest. This verifies the collection build; individual TE Builder downloads keep their own SDK requirements.
+
+| Component | Evidence in the collection |
+| --- | --- |
+| Morph, Hocket, KILN, matriXY, Septet | The native link includes `morphcapture`, `hocket`, `kiln`, `matrixy` and `septet`. |
+| Trine and TOPO | The link includes Trine as `m3probe` and TOPO as `userwt`. |
+| AUX Modulation and Bar Controls | The compiler inputs include the `aux_lfo` and `bar_controls` extensions. |
+| Print Player | The platform compiles its `pp_probe.cpp` integration. |
+| Mic Trigger | The subsequent Hum Chords overlay adds the mic service to this baseline. Its 35 source entries passed checksum verification. Host checks covered hook selection and simulated staging. |
+
+**For owners of the matching beta collection:** The separate `XY-Hum-Chords.zip` kit reuses the recorded beta SDK, layout, original stock image and matching Apple Silicon compiler. Keep the instrument disconnected while the launcher prepares the package. Run the launcher for the intended unit and review its device and slot checks before confirming a transfer. The kit is separate from the Sweep2 launcher supplied in this repository.
+
+The baseline build receipt records offline verification. An on-device pass for an earlier SDK or standalone package applies to that build. Upstream staging subsequently declared API 1.43; this collection record covers 1.42. [Upstream SDK declaration at the checked revision](https://github.com/etcetc000/open-xy/blob/1059d7ae510f6615bb988b99433f5817a9c36d83/tooling/machines.py)
+
+## Sweep2 build
+
 This build targets OS 1.2.1 and the Morph Sweep2 collection on XY2. The launchers build the music service into that collection. A stock OP-XY and a download of this repository alone do not provide the Sweep2 baseline.
 
 ## What you need
