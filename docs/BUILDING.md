@@ -14,6 +14,10 @@ The Apple Silicon collection uses Open-XY 0.0.8, SDK API 1.42 and stock OP-XY OS
 
 The baseline build receipt records offline verification. An on-device pass for an earlier SDK or standalone package applies to that build. Upstream staging subsequently declared API 1.43; this collection record covers 1.42. [Upstream SDK declaration at the checked revision](https://github.com/etcetc000/open-xy/blob/1059d7ae510f6615bb988b99433f5817a9c36d83/tooling/machines.py)
 
+## SDK 1.45 host verification
+
+Use Open-XY [v0.0.8.2](https://github.com/etcetc000/open-xy/tree/v0.0.8.2) at `a87ae1662429d27744a6ec8d82a89a70ff5445ff`. Run `python3 tools/check.py --sdk ../open-xy` from this repository. The checks passed for first-note timing, note recognition, player passthrough, menu handling and WAV conversion at 44.1 and 48 kHz. This checks the SDK headers and host logic. The collection target remains the earlier native baseline.
+
 ## SDK 1.43 host verification
 
 With Open-XY checked out at `1059d7ae510f6615bb988b99433f5817a9c36d83`, run `python3 tools/check.py --sdk /path/to/open-xy` from this repository. The checks passed with the 1.43 headers, including recognition, first-note timing, player input and WAV-to-MIDI conversion. The native collection build verified above still uses SDK 1.42.
