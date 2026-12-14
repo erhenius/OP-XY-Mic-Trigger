@@ -14,17 +14,23 @@ The Apple Silicon collection uses Open-XY 0.0.8, SDK API 1.42 and stock OP-XY OS
 
 The baseline build receipt records offline verification. An on-device pass for an earlier SDK or standalone package applies to that build. Upstream staging subsequently declared API 1.43; this collection record covers 1.42. [Upstream SDK declaration at the checked revision](https://github.com/etcetc000/open-xy/blob/1059d7ae510f6615bb988b99433f5817a9c36d83/tooling/machines.py)
 
-## SDK 1.45 host verification
+## SDK 1.46 host verification
 
-Use Open-XY [v0.0.8.2](https://github.com/etcetc000/open-xy/tree/v0.0.8.2) at `a87ae1662429d27744a6ec8d82a89a70ff5445ff`. Run `python3 tools/check.py --sdk ../open-xy` from this repository. The checks passed for first-note timing, note recognition, player passthrough, menu handling and WAV conversion at 44.1 and 48 kHz. This checks the SDK headers and host logic. The collection target remains the earlier native baseline.
+Use Open-XY [v0.0.8.5](https://github.com/etcetc000/open-xy/tree/v0.0.8.5) at `2c4c7f426c7e9ca7e0c123f6551c1a3f0d4053ae`. Run `python3 tools/check.py --sdk ../open-xy` from this repository. The checks passed for first-note timing, note recognition, player passthrough, menu handling and WAV conversion at 44.1 and 48 kHz. This checks the SDK headers and host logic. The collection target remains the earlier native baseline.
 
-To test the integration with the three companion extensions, use a local Open-XY clone containing the pinned revision, the SDK 1.45 draft branches of AUX Modulation and Bar Controls, and the `sdk-1.45` branch of Print Player. From Mic Trigger, run the following command.
+To test the integration with the three companion extensions, use a local Open-XY clone containing the pinned revision, the `sdk-1.46` branches of AUX Modulation, Bar Controls and Print Player. From Mic Trigger, run the following command.
 
 ```sh
-python3 tools/check_sdk145.py --sdk ../open-xy --aux ../OP-XY-AUX-Modulation --bar ../OP-XY-Bar-Controls --player ../OP-XY-Print-Player
+python3 tools/check_sdk146.py --sdk ../open-xy --aux ../OP-XY-AUX-Modulation --bar ../OP-XY-Bar-Controls --player ../OP-XY-Print-Player
 ```
 
 The check creates disposable local SDK clones, validates each patch digest, then composes the display, controller and audio sources. It checks input forwarding, unchanged mic samples, recorder ownership, stale patterns, full patterns and velocity limits. It leaves the native target manifest and existing checkouts unchanged.
+
+## Export SDK 1.46 companion sources
+
+Add `--output ../mic-146-sources` to the integration check above. Use a new directory. The check runs the composed controller callbacks and packet dispatch with simulated transport before it exports the platform sources and the Print Player header. The generated source adapts the note activity callback, handles Stop and pairs press and release events. It uses a single SDK telemetry dispatcher and forwards other services' packets.
+
+The output is for collection maintainers. It depends on the three companion extension recipes and on the SDK telemetry service. Register `mt_core` and `mt_runtime` with that collection and compile the shared units once. Keep any unrelated player or controller changes in your collection when merging the generated source. This export cannot be installed on its own. It contains no OS, machine assignments or device configuration.
 
 ## SDK 1.43 host verification
 

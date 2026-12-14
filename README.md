@@ -6,7 +6,9 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 
 **[Illustrated player manual (PDF)](docs/Mic-Trigger-Manual.pdf)** · **[Text manual and controls](docs/MANUAL.md)** · **[Build requirements and verification](docs/BUILDING.md)** · **[Release notes](RELEASE.md)**
 
-**SDK 1.45 candidate.** The [host checks](docs/BUILDING.md#sdk-145-host-verification) include the composed AUX Modulation, Print Player and Bar Controls sources. The native Hum Chords target still uses its verified SDK 1.42 collection.
+**[SDK 1.46 companion sources](https://github.com/erhenius/OP-XY-Mic-Trigger/archive/refs/heads/sdk-1.46.zip)** · [Build guide and checks](docs/BUILDING.md#sdk-146-host-verification)
+
+Mic Trigger shares the audio input, display, event and transport services with AUX Modulation, Bar Controls and Print Player. It needs all three sources. Host checks passed with Open-XY v0.0.8.5. The combined development build linked and reproduced its output. Hardware verification is pending. The older SDK 1.42 collection remains a separate target.
 
 **SDK compatibility.** The Hum Chords collection kit integrates Mic Trigger with Open-XY 0.0.8 / SDK 1.42 on Apple Silicon. It requires the matching beta collection and adds scales, sung-root chords and progressions. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 

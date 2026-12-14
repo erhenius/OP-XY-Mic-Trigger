@@ -1,0 +1,318 @@
+diff --git a/mic_triggers/firmware/device121.cpp b/mic_triggers/firmware/device121.cpp
+--- a/mic_triggers/firmware/device121.cpp
++++ b/mic_triggers/firmware/device121.cpp
+@@ -5,18 +5,27 @@
+ #include "../xy2/stock_preview.hpp"
+ #include "stock_start.hpp"
+ #include <stock.hpp>
++#include "transport_port.hpp"
+ #ifdef MIC_TRIGGERS_HOST_PORT
+ #include "host_music_port.hpp"
+-#else
+-#define OPXY_AUDIO_TRANSPORT_121 1
+-#include "sdk/telemetry/xy_stock.hpp"
++
++namespace mic_triggers { namespace transport_port {
++wire::Critical critical() { return wire::xy_critical(); }
++wire::u32 enter() { return wire::xy_enter(nullptr); }
++void leave(wire::u32 token) { wire::xy_leave(nullptr, token); }
++wire::u32 now_ms() { return wire::xy_now_ms(); }
++bool send(void*, const wire::Packet& packet) {
++    wire::XYQueue queue;
++    return wire::xy_send(&queue, packet);
++}
++}}
+ #endif
+ 
+ inline void* operator new(__SIZE_TYPE__,void* p) { return p; }
+ extern "C" opxy::u32 stock_gui_role() __asm__("stock_gui_role");
+ extern "C" bool pp_bar_busy(const void*,unsigned) __asm__("pp_bar_busy");
+-extern "C" int sdk_telemetry_receive(const unsigned char*,unsigned) __asm__("sdk_telemetry_receive");
+-extern "C" void sdk_telemetry_audio_service() __asm__("sdk_telemetry_audio_service");
++extern "C" int mt_telemetry_receive(const unsigned char*,unsigned) __asm__("mt_telemetry_receive");
++extern "C" void mt_telemetry_audio_service() __asm__("mt_telemetry_audio_service");
+ 
+ namespace {
+ using namespace mic_triggers;
+@@ -103,7 +112,7 @@
+     AudioMusic music;
+     wire::AudioEndpoint endpoint;
+     u32 last_receive=0,last_service=0; bool leased=false;
+-    AudioRole() : endpoint(wire::xy_critical(),resolve,this,timing()) {}
++    AudioRole() : endpoint(transport_port::critical(),resolve,this,timing()) {}
+     static wire::Bank* resolve(void* c,wire::u16 id,wire::u8 track) {
+         return id==service_id && track==0 ? &static_cast<AudioRole*>(c)->music.bank.bank : nullptr;
+     }
+@@ -130,65 +139,66 @@
+ struct Inbox {
+     Incoming items[4]; u32 read,write;
+     bool empty() const {
+-        const auto token=wire::xy_enter(nullptr);
++        const auto token=transport_port::enter();
+         const bool available=read!=write;
+-        wire::xy_leave(nullptr,token); return !available;
++        transport_port::leave(token); return !available;
+     }
+     void push(const u8* b,u32 length,Frame arrival) {
+-        const auto token=wire::xy_enter(nullptr);
++        const auto token=transport_port::enter();
+         if (write-read<4) {
+             Incoming& i=items[write&3]; i.packet.size=length; i.arrival=arrival;
+             for (u32 k=0;k<length;++k) i.packet.bytes[k]=b[k];
+             ++write;
+         }
+-        wire::xy_leave(nullptr,token);
++        transport_port::leave(token);
+     }
+     bool pop(Incoming& i) {
+-        const auto token=wire::xy_enter(nullptr); const bool take=read!=write;
++        const auto token=transport_port::enter(); const bool take=read!=write;
+         if (take) { i=items[read&3]; ++read; }
+-        wire::xy_leave(nullptr,token); return take;
++        transport_port::leave(token); return take;
+     }
+ };
+ Inbox role_inboxes[2];
+ }
+ 
+-int sdk_telemetry_receive(const unsigned char* bytes,unsigned n) {
++int mt_telemetry_receive(const unsigned char* bytes,unsigned n) {
+     if (!wire::extension(bytes,n)) return 0;
+     wire::Header h{};
+-    if (!wire::decode(bytes,n,h) || !ours(h) || bytes[29]!=1) return 1;
++    if (!wire::decode(bytes,n,h) || !ours(h)) return 0;
++    if (bytes[29]!=1) return 1;
+     const bool gui_side=stock_gui_role()!=0;
+     if ((h.kind==wire::Kind::Snapshot)==gui_side)
+         role_inboxes[gui_side?1:0].push(bytes,n,gui_side?now_us():0);
+     return 1;
+ }
+-void sdk_telemetry_audio_service() {
++void mt_telemetry_audio_service() {
+     if ((!audio || !audio->leased) && role_inboxes[0].empty()) return;
+     if (stock_gui_role()) return;
+     Incoming i;
+-    const u32 ms=wire::xy_now_ms();
++    const u32 ms=transport_port::now_ms();
+     for (unsigned n=0;n<4 && role_inboxes[0].pop(i);++n) {
+         wire::Header h{};
+         if (!wire::decode(i.packet.bytes,i.packet.size,h)) continue;
+         auto& a=audio_role();
+         if (!a.endpoint.receive(i.packet.bytes,i.packet.size,ms)) continue;
+-        const auto token=wire::xy_enter(nullptr);
++        const auto token=transport_port::enter();
+         a.music.selection(h.key.generation);
+-        wire::xy_leave(nullptr,token);
++        transport_port::leave(token);
+         a.leased=true; a.last_receive=ms;
+     }
+     if (!audio || !audio->leased) return;
+     if (ms-audio->last_receive>400) {
+         audio->endpoint.deactivate(); audio->leased=false;
+-        const auto token=wire::xy_enter(nullptr);
++        const auto token=transport_port::enter();
+         audio->music.engine.disable();
+-        wire::xy_leave(nullptr,token); return;
++        transport_port::leave(token); return;
+     }
+     if (ms-audio->last_service>=4 || audio->music.bank.bank.pending_command()) {
+-        const auto token=wire::xy_enter(nullptr);
++        const auto token=transport_port::enter();
+         audio->music.service(ms);
+-        wire::xy_leave(nullptr,token); audio->last_service=ms;
+-    }
+-    wire::XYQueue queue; audio->endpoint.service(ms,wire::xy_send,&queue);
++        transport_port::leave(token); audio->last_service=ms;
++    }
++    audio->endpoint.service(ms,transport_port::send,nullptr);
+ }
+ void mt_audio_clock() {
+     if (!audio || audio->music.engine.owner()<0) return;
+@@ -220,6 +230,6 @@
+     for (unsigned n=0;n<4 && role_inboxes[1].pop(i);++n) c.receive(i.packet,i.arrival);
+     const Frame now=now_us();
+     const auto playback=observe_transport(now);
+-    wire::XYQueue queue; c.service(playback,now,wire::xy_send,&queue);
++    c.service(playback,now,transport_port::send,nullptr);
+     servicing=false;
+ }
+diff --git a/mic_triggers/firmware/music_link.hpp b/mic_triggers/firmware/music_link.hpp
+--- a/mic_triggers/firmware/music_link.hpp
++++ b/mic_triggers/firmware/music_link.hpp
+@@ -1,7 +1,7 @@
+ #pragma once
+ #include "../xy2/collection.hpp"
+ #include "../xy2/sequencer.hpp"
+-#include "sdk/telemetry/protocol.hpp"
++#include <telemetry/protocol.hpp>
+ 
+ namespace mic_triggers { namespace firmware {
+ namespace wire = opxy_transport::telemetry;
+diff --git a/mic_triggers/firmware/transport_port.hpp b/mic_triggers/firmware/transport_port.hpp
+new file mode 100644
+--- /dev/null
++++ b/mic_triggers/firmware/transport_port.hpp
+@@ -0,0 +1,11 @@
++#pragma once
++#include <telemetry/protocol.hpp>
++
++namespace mic_triggers { namespace transport_port {
++namespace wire = opxy_transport::telemetry;
++wire::Critical critical();
++wire::u32 enter();
++void leave(wire::u32 token);
++wire::u32 now_ms();
++bool send(void*, const wire::Packet& packet);
++}}
+diff --git a/mt_core.cpp b/mt_core.cpp
+new file mode 100644
+--- /dev/null
++++ b/mt_core.cpp
+@@ -0,0 +1 @@
++#include "mic_triggers/core/mic_triggers.cpp"
+diff --git a/mt_runtime.cpp b/mt_runtime.cpp
+new file mode 100644
+--- /dev/null
++++ b/mt_runtime.cpp
+@@ -0,0 +1,4 @@
++#include "../extension_runtime.hpp"
++#define MT_INCLUDED_EXTENSION_RUNTIME 1
++#include "mic_triggers/xy2/collection.cpp"
++#include "mic_triggers/firmware/device121.cpp"
+diff --git a/telemetry_native.cpp b/telemetry_native.cpp
+--- a/telemetry_native.cpp
++++ b/telemetry_native.cpp
+@@ -1,6 +1,7 @@
+ #define OPXY_AUDIO_TRANSPORT_121 1
+ #include "audio_transport_native.hpp"
+ #include "telemetry/xy_stock.hpp"
++#include "mic_triggers/firmware/transport_port.hpp"
+ #include "stock.hpp"
+ 
+ inline void* operator new(__SIZE_TYPE__, void* destination) { return destination; }
+@@ -133,10 +134,24 @@
+ }
+ }}}
+ extern "C" {
++void mt_telemetry_audio_service() __asm__("mt_telemetry_audio_service");
++int mt_telemetry_receive(const unsigned char*, unsigned) __asm__("mt_telemetry_receive");
+ void sdk_telemetry_audio_service() __asm__("sdk_telemetry_audio_service");
+ int sdk_telemetry_receive(const unsigned char*, unsigned) __asm__("sdk_telemetry_receive");
+-void sdk_telemetry_audio_service() { opxy::platform::telemetry::audio_service(); }
++void sdk_telemetry_audio_service() { opxy::platform::telemetry::audio_service(); mt_telemetry_audio_service(); }
+ int sdk_telemetry_receive(const unsigned char* bytes, unsigned length) {
++    if (mt_telemetry_receive(bytes, length)) return 1;
+     return opxy::platform::telemetry::receive(bytes, length);
+ }
+ }
++
++namespace mic_triggers { namespace transport_port {
++wire::Critical critical() { return wire::xy_critical(); }
++wire::u32 enter() { return wire::xy_enter(nullptr); }
++void leave(wire::u32 token) { wire::xy_leave(nullptr, token); }
++wire::u32 now_ms() { return wire::xy_now_ms(); }
++bool send(void*, const wire::Packet& packet) {
++    wire::XYQueue queue;
++    return wire::xy_send(&queue, packet);
++}
++}}
+diff --git a/aux_lfo_element.cpp b/aux_lfo_element.cpp
+--- a/aux_lfo_element.cpp
++++ b/aux_lfo_element.cpp
+@@ -1,4 +1,5 @@
+-#include "collection.hpp"
++#include "mic_triggers/firmware/device_api.hpp"
++#include "mic_triggers/xy2/collection.hpp"
+ #include "element_stock.hpp"
+ 
+ namespace {
+@@ -33,6 +34,7 @@
+     const bool internal = using_internal_lane && source == 14 && pairs;
+     using_internal_lane = false;
+     if (mic_triggers::xy2::audio_capture) {
++        if (source==14 && internal && pairs) mt_audio_clock();
+         const auto stamp = capture_stamp();
+         mic_triggers::xy2::audio_capture->observe(source, internal, pairs, stamp.low, stamp.high);
+     }
+diff --git a/pp_device.cpp b/pp_device.cpp
+--- a/pp_device.cpp
++++ b/pp_device.cpp
+@@ -1,7 +1,7 @@
+-#include "player_input.hpp"
+-#include "stock_preview.hpp"
+-#include "collection.hpp"
+-#include "stock_menu.hpp"
++#include "mic_triggers/firmware/player_input.hpp"
++#include "mic_triggers/xy2/stock_preview.hpp"
++#include "mic_triggers/xy2/collection.hpp"
++#include "mic_triggers/firmware/stock_menu.hpp"
+ #include "pp_writer.hpp"
+ #include "stock.hpp"
+ #include "barrier.hpp"
+diff --git a/extension_stock.cpp b/extension_stock.cpp
+--- a/extension_stock.cpp
++++ b/extension_stock.cpp
+@@ -1,3 +1,4 @@
++#include "mic_triggers/firmware/device_api.hpp"
+ // Exact 1.2.1 call replacements. Each forwards the original C ABI unchanged.
+ // Recovery calls the pattern editor, never the live/audio note dispatcher.
+ #include "../extension_runtime.hpp"
+@@ -5,6 +6,7 @@
+ #include "note_container.hpp"
+ #include "stock.hpp"
+ #include "synth_controls.hpp"
++#include "panel_events.hpp"
+ 
+ extern "C" {
+ #ifndef OPXY_PLAIN_EXTENSIONS
+@@ -150,6 +152,7 @@
+     extensions_sync();
+     stock<void(u32, u32)>(0x8d5986b8)(controller, elapsed);
+     pp_update();
++    mt_gui_update();
+ #ifdef OPXY_PLAIN_EXTENSIONS
+     extensions_sync();
+ #else
+@@ -164,6 +167,8 @@
+ void sdk_extensions_stop(u32 controller) {
+     stock<void(u32)>(0x8d591964)(controller);
+     pp_stopped();
++    mt_stock_stopped();
++    mt_gui_update();
+     // Observe Stop even when an external Stop/Start pair arrives in one update.
+     // Both stock playing flags are already clear at this call site.
+     extensions_sync();
+@@ -172,6 +177,7 @@
+                         u32 velocity, u32 a6, u32 a7, u32 low, u32 high, u32 flags,
+                         const void* event) {
+     if (sdk_control_activity) sdk_control_activity(track, note, velocity, true);
++    mt_stock_note_input();
+     extensions_input_activity(track, note, velocity, true);
+     const LiveInput previous = live_input;
+     live_input = {track, note, velocity, flags, true};
+@@ -196,6 +202,8 @@
+ namespace {
+ ControlRouter control_router;
+ void forward_control(const u32* event) {
++    if (sdk_panel_event && sdk_panel_event(event[1] ? PanelEvent::key_down : PanelEvent::key_up,
++                                           byte(kSelectedTrack), event[0])) return;
+     extensions_sync();
+     extensions::Control control = {event[0], event[1] != 0, false, unmodified(event[0]), 0};
+     const bool was_held = extension_record_held();
+@@ -227,9 +235,15 @@
+ void sdk_extensions_key(const u32* event) {
+     const bool eligible = event[0]==1 && event[1] && byte(kInputEnabled) && !word(0x840a0528) &&
+         ((word(kScreen)==0 && byte(kSelectedTrack)<8) || pp_system_page()) && unmodified(event[0]);
+-    if (!pp_key(event,eligible)) pp_forward(event);
++    if (!pp_key(event,eligible)) {
++        mt_before_stock_key(event);
++        pp_forward(event);
++        mt_after_stock_key(event[0]);
++    }
+ }
+ void pp_forward(const u32* event) {
++    if (sdk_panel_event && sdk_panel_event(event[1] ? PanelEvent::captured_down : PanelEvent::captured_up,
++                                           byte(kSelectedTrack), event[0])) return;
+     const ControlRouter::Host host = {extensions_modifier, extensions_chord, forward_control, claimed_control};
+     control_router.route(event, byte(kInputEnabled) != 0, unmodified(event[0]), normal_controls(), host);
+ }
