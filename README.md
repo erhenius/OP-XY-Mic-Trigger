@@ -8,7 +8,7 @@ Play an OP-XY instrument track with the internal microphone. **Hit** maps a soun
 
 **[SDK 1.46 companion sources](https://github.com/erhenius/OP-XY-Mic-Trigger/archive/refs/heads/sdk-1.46.zip)** · [Build guide and checks](docs/BUILDING.md#sdk-146-host-verification)
 
-Mic Trigger shares the audio input, display, event and transport services with AUX Modulation, Bar Controls and Print Player. It needs all three sources. Host checks passed with Open-XY v0.0.8.5. The combined development build linked and reproduced its output. Hardware verification is pending. The older SDK 1.42 collection remains a separate target.
+Mic Trigger shares the audio input, display, event and transport services with AUX Modulation, Bar Controls and Print Player. It needs all three sources. Host checks passed with Open-XY v0.0.8.5. The combined development build linked and reproduced its output. **OP-XY hardware pass · 15 December 2026.** Turning K1 past **mod** opened **MicTriggs**, and Print Player continued to work in the same build. The older SDK 1.42 collection remains a separate target.
 
 **SDK compatibility.** The Hum Chords collection kit integrates Mic Trigger with Open-XY 0.0.8 / SDK 1.42 on Apple Silicon. It requires the matching beta collection and adds scales, sung-root chords and progressions. [Collection build and verification](https://github.com/erhenius/OP-XY-Mic-Trigger/blob/c6eddfa88a5ca1095d13f3c20a773ff55aa68e36/docs/BUILDING.md#sdk-142-collection-build)
 
@@ -54,7 +54,7 @@ Recorded notes save with the project. Mic settings and learned hit maps last for
 
 ## Compatibility
 
-The hardware-tested release targets **OP-XY OS 1.2.1** with the Morph Sweep2 collection. The current source includes the recognition engine, platform integration and desktop checks. A native firmware build requires the matching collection. See the [build requirements and SDK verification](docs/BUILDING.md).
+The SDK 1.46 hardware test used **OP-XY OS 1.2.1** with Print Player, AUX Modulation and Bar Controls. The earlier Morph Sweep2 test covered its own collection. The current source includes the recognition engine, platform integration and desktop checks. A native firmware build requires the matching collection. See the [build requirements and SDK verification](docs/BUILDING.md).
 
 ## Development and credits
 

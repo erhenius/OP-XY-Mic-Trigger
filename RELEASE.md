@@ -1,5 +1,7 @@
 # Updates since v0.1.0
 
+**SDK 1.46 · 15 December 2026.** The combined OP-XY build passed the MicTriggs menu and Print Player retest. K1 opens the menu directly from Mod. The [build guide](docs/BUILDING.md#sdk-146-hardware-check) explains how to check the shared encoder registration.
+
 - **Hum scales** — Choose among 17 scales and 12 roots, or leave Scale off for chromatic playing. Transposition happens before snapping.
 - **Hum harmony** — Play single notes, build chords from sung roots, or advance through six progressions with separate syllables. Chords record as three editable notes. See the [player guide](docs/MANUAL.md#scales-and-harmony).
 - **Instrument menu** — Turn K1 from **settings** through **mod** to **MicTriggs**. All three labels use the stock instrument menu’s font and size. The selection moves one row per detent. The sound map uses the native settings rows.
