@@ -127,7 +127,7 @@ def check(args, work):
     check_xy2_sources.verify(generated, public, aux)
     final = work / "composed-146"
     compose(aux, bar, player, generated, print_player_units, final)
-    compiler = [os.environ.get("CXX", "c++"), "-std=c++11"]
+    compiler = [os.environ.get("CXX", "c++"), "-std=c++17"]
     controller_test(work, final, compiler)
     packet_test(work, final, compiler, aux)
     if args.output:

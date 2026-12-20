@@ -14,7 +14,7 @@ def verify(generated, public, sdk):
         work=Path(tmp)
         out=work/"composed"
         compose_xy2.compose(generated,out,sdk)
-        compiler=[os.environ.get("CXX","c++"),"-std=c++11"]
+        compiler=[os.environ.get("CXX","c++"),"-std=c++17"]
         common=["-I",ROOT/"firmware","-I",ROOT/"xy2","-I",public,"-I",sdk/"sdk/platform/opxy-1.2.1","-I",sdk/"sdk/include"]
         # Host-only replacement of the Blackfin memory barrier in the SDK headers.
         subprocess.run(compiler+["-fsyntax-only","-D__builtin_bfin_ssync()=((void)0)",*common,

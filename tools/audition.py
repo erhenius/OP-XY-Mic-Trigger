@@ -16,7 +16,7 @@ PPQN = 960
 BEND_RANGE = 48
 
 def build(source, executable, sdk_include=None, extra=()):
-    subprocess.run([os.environ.get("CXX", "c++"), "-std=c++11", "-O2", "-Wall", "-Wextra",
+    subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-Wall", "-Wextra",
                     "-Werror", "-pedantic", *extra, "-I", str(ROOT / "core"), "-I",
                     str(sdk_include or ROOT / "third_party/sdk"), str(ROOT / "core/mic_triggers.cpp"),
                     str(ROOT / "core/settings.cpp"), str(source), "-o", str(executable)], check=True)
