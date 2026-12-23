@@ -1,5 +1,7 @@
 # Building and checking Mic Trigger
 
+> For current development, use the [SDK 2 checks on main](../README.md). The packaging and device instructions below refer to earlier releases. For the 1.46 build, start from the [matching source](https://github.com/erhenius/OP-XY-Mic-Trigger/tree/4d5750f5c58a03e24e1557e0579b481947faa79b).
+
 ## SDK 1.46 hardware check
 
 On 15 December 2026, the combined Open-XY v0.0.8.5 build passed the OP-XY menu retest. With an instrument track selected, press **Shift + Instrument** and turn **K1** through **settings** and **mod**. **MicTriggs** should open without a click. Check that Print Player still responds after leaving the menu.

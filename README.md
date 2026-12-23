@@ -1,5 +1,17 @@
 # OP-XY Mic Trigger
 
+## SDK 2 development on main
+
+[Open-XY SDK 2 · 387f6132](https://github.com/etcetc000/open-xy/commit/387f61321ff725949a370529003f1bffd57339d8) · [SDK 1.46 source](https://github.com/erhenius/OP-XY-Mic-Trigger/tree/4d5750f5c58a03e24e1557e0579b481947faa79b)
+
+Host tests cover pitch, note release, menu handling and WAV conversion. This repository still requires a device integration for the microphone and the live menu. The existing standalone firmware package stays on SDK 1.46.
+
+With the pinned SDK in a sibling folder named `open-xy`, run this check from the repository root.
+
+```sh
+python3.12 -B tools/check.py --sdk ../open-xy
+```
+
 Play an OP-XY instrument track with the internal microphone. **Hit** maps a sound you teach it to a key. **Hum** turns a sung line into pitched notes with their own attacks and lengths. Both can start an armed take on the first sound. The instrument on the track supplies the sound you hear. [How Hum detects pitch](docs/MANUAL.md#how-hum-finds-a-note)
 
 ![Four same-pitch syllables produce four attacks, followed by one held note. The pitch and timing strip follow the recognizer.](docs/images/hum.gif)
