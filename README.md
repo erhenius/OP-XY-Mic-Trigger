@@ -6,6 +6,8 @@
 
 Host tests cover pitch, note release, menu handling and WAV conversion. This repository still requires a device integration for the microphone and the live menu. The existing standalone firmware package stays on SDK 1.46.
 
+This repository tracks the independent Mic Trigger port. Morph R31 integrates Hum, Hit and track routing under Shift + Tempo. [R31 controls](https://github.com/erhenius/OP-XY-MORPH/blob/main/docs/QUICK_REFERENCE.md#5-mic-triggers) · [Build Morph with this feature](https://github.com/erhenius/OP-XY-MORPH/blob/main/docs/INSTALLATION.md#build-a-local-reference-package).
+
 With the pinned SDK in a sibling folder named `open-xy`, run this check from the repository root.
 
 ```sh
